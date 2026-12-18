@@ -239,6 +239,8 @@ input[type=search]{background:var(--soft);box-shadow:none;padding-left:36px;back
 .termin{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:6px 8px 6px 12px;margin:8px 0 10px;min-height:44px;font-size:15px}
 .termin svg{width:18px;height:18px;flex:0 0 18px;stroke:var(--pri);fill:none;stroke-width:2;stroke-linecap:round}
 .termin b{font-weight:600}
+.tempf{font-size:13px;color:var(--mute);margin:-4px 4px 10px;line-height:1.4}
+.tempf b{color:var(--ink);font-weight:600}
 .termin .tinfo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .termin .dchip{position:relative;flex:0 0 auto;padding:6px 10px;font-size:15px;background:var(--soft);border-radius:8px;color:var(--pri);font-variant-numeric:tabular-nums}
 .termin .dchip input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;cursor:pointer}
@@ -288,7 +290,7 @@ mark{background:var(--warnbg);color:inherit;border-radius:3px;padding:0 1px}
 'use strict';
 /* ============ Speicher ============ */
 const KEY = 'lernapp.v1';
-const EINST_DEF = () => ({theme:'auto', schrift:1, tagesziel:20, runde:0, sicherAb:2, autoWeiter:false, zeitplan:true, zielAuto:true, sicherungTage:7});
+const EINST_DEF = () => ({theme:'auto', schrift:1, tagesziel:20, runde:0, sicherAb:2, autoWeiter:false, zeitplan:true, zielAuto:true, sicherungTage:7, puffer:14});
 const DEF = () => ({pakete:{}, fp:{}, meld:[], pruef:{anzahl:20, minuten:30, grenze:50}, einst:EINST_DEF(), log:{}, pruefLog:[], termine:{}, letzteSicherung:0, logAndere:{}, geloescht:{}, meldWeg:{}, termineT:{}, einstT:0, fpReset:0, logReset:0});
 let S = DEF();
 let storageOK = true;
@@ -465,7 +467,7 @@ VIEWS.home = () => {
       h += `<div class="card tap" data-act="go" data-v="fach" data-k="${esc(f.kuerzel)}">
         <div class="row"><h2 class="grow">${esc(f.name)}</h2><span class="mute">${Math.round(c.gruen/(f.ids.length||1)*100)} % sicher</span></div>
         <div class="mute small">${f.ids.length} Fragen · ${f.kats.length} Kategorien · ${f.pakete.length} Paket${f.pakete.length>1?'e':''}</div>
-        ${(t => t ? `<div class="small" style="margin-top:4px"><span class="tag warn">${terminText(t)}</span> <span class="mute">${t.need ? `heute ${t.proTag} Fragen empfohlen` : 'alles sicher'}</span></div>` : '')(terminInfo(f))}
+        ${(t => t ? `<div class="small" style="margin-top:4px"><span class="tag warn">${terminText(t)}</span> <span class="mute">${t.need ? `heute ${t.proTag} Fragen empfohlen` : 'alles sicher'}</span>${(c => c && c.art === 'warn' ? `<div class="bad-c" style="font-weight:500;margin-top:4px">⚠︎ ${c.text.replace(/<[^>]+>/g, '')}</div>` : '')(coach(t))}</div>` : '')(terminInfo(f))}
         ${pbar(f.ids)}
       </div>`;
     }
@@ -944,8 +946,29 @@ function bedarf(ids){ // wie viele richtige Antworten noch nötig, bis alles sic
 }
 function terminInfo(F){
   const iso = S.termine[F.kuerzel], d = tageBis(iso); if(d === null || d < 0) return null;
-  const need = bedarf(F.ids), lernTage = Math.max(1, d); // letzter Tag bleibt für den Feinschliff
-  return {iso, d, need, proTag: Math.ceil(need / lernTage)};
+  // Ziel: alles sicher bis „puffer“ Tage vor der Prüfung; die Zeit danach bleibt fürs Wiederholen.
+  const need = bedarf(F.ids), puffer = Math.max(0, S.einst.puffer ?? 14);
+  const endspurt = d <= puffer, lernTage = endspurt ? Math.max(1, d) : d - puffer;
+  const fertigBis = new Date(keyToDate(iso).getTime() - (endspurt ? 0 : puffer) * TAG);
+  // Live-Anpassung: Wer zuletzt oft falsch lag, braucht mehr Fragen für dieselbe Zahl richtiger Antworten.
+  const L = leistung(F.kuerzel), quote = L.n >= 10 ? Math.max(0.3, L.r / L.n) : 0.8;
+  return {iso, d, need, puffer, endspurt, fertigBis, quote, L, proTag: Math.ceil(need / quote / lernTage)};
+}
+function leistung(fk, tage = 7){ // letzte 7 Tage dieses Fachs
+  let n = 0, r = 0, aktiv = 0, zuletzt = null;
+  for(const k of lastDays(tage)){ const x = dayOf(k).f[fk]; if(x && x.n){ n += x.n; r += x.r; aktiv++; zuletzt = k; } }
+  if(!zuletzt) for(const k of lastDays(60).reverse()){ const x = dayOf(k).f[fk]; if(x && x.n){ zuletzt = k; break; } }
+  const pause = zuletzt ? Math.round((keyToDate(dayKey()) - keyToDate(zuletzt)) / TAG) : null;
+  return {n, r, aktiv, schnitt: n / tage, pause};
+}
+function coach(t){ // ehrliche Rückmeldung zum Lernplan
+  if(!t || !t.need) return null;
+  const L = t.L, q = L.n ? Math.round(L.r / L.n * 100) : null;
+  if(L.pause === null) return {art:'info', text:`Leg los: Mit <b>${t.proTag} Fragen pro Tag</b> schaffst du deinen Plan.`};
+  if(L.pause >= 3) return {art:'warn', text:`Seit ${L.pause} Tagen nicht gelernt. Jetzt Gas geben: heute <b>${t.proTag} Fragen</b>, sonst wird es eng.`};
+  if(q !== null && L.n >= 10 && q < 60) return {art:'warn', text:`Zuletzt nur ${q} % richtig. So reicht es noch nicht: Lies die Erklärungen genau und trainiere deine Schwachstellen. Deshalb sind es jetzt <b>${t.proTag} Fragen pro Tag</b>.`};
+  if(L.schnitt < t.proTag * 0.8) return {art:'warn', text:`Du liegst hinter dem Plan: zuletzt Ø ${Math.round(L.schnitt)} Fragen pro Tag, nötig sind <b>${t.proTag}</b>. Gib ein bisschen mehr Gas!`};
+  return {art:'ok', text:`Du bist im Plan: zuletzt Ø ${Math.round(L.schnitt)} Fragen pro Tag${q !== null ? `, ${q} % richtig` : ''}. Weiter so!`};
 }
 function zielHeute(){
   const manuell = S.einst.tagesziel || 0;
@@ -962,7 +985,11 @@ function terminCard(F){
   return `<div class="termin"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
     <span class="grow tinfo">${info}</span>
     <span class="dchip">${iso ? (d => `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`)(keyToDate(iso)) : 'Datum wählen'}<input type="date" data-termin="${esc(F.kuerzel)}" value="${esc(iso)}" aria-label="Prüfungstermin"></span>
-    ${iso ? `<button class="x" data-act="terminDel" data-k="${esc(F.kuerzel)}" aria-label="Termin entfernen">✕</button>` : ''}</div>`;
+    ${iso ? `<button class="x" data-act="terminDel" data-k="${esc(F.kuerzel)}" aria-label="Termin entfernen">✕</button>` : ''}</div>
+    ${t && t.need ? `<div class="tempf">${t.endspurt
+      ? `Endspurt: Bis zur Prüfung noch ${t.need} richtige Antworten offen. Dafür brauchst du <b>${t.proTag} Fragen pro Tag</b>.`
+      : `${t.puffer ? `Damit du gut vorbereitet bist und ${t.puffer % 7 ? t.puffer + ' Tage' : (t.puffer / 7) + (t.puffer === 7 ? ' Woche' : ' Wochen')} vor der Prüfung alles sicher kannst (bis ${t.fertigBis.getDate()}.${t.fertigBis.getMonth()+1}.), brauchst du <b>${t.proTag} Fragen pro Tag</b>. Danach bleibt die Zeit zum Wiederholen.` : `Damit du bis zur Prüfung alles sicher kannst, brauchst du <b>${t.proTag} Fragen pro Tag</b>.`}`}${t.quote < 0.8 && t.L.n >= 10 ? ` Eingerechnet ist deine Trefferquote der letzten 7 Tage (${Math.round(t.quote * 100)} %).` : ''}</div>` : ''}
+    ${(c => c ? `<div class="msg ${c.art === 'warn' ? 'warn' : c.art === 'ok' ? 'ok' : ''}" style="margin-top:-2px;font-size:14px">${c.art === 'warn' ? '⚠︎ ' : c.art === 'ok' ? '✓ ' : ''}${c.text}</div>` : '')(coach(t))}`;
 }
 
 /* ---------- Schwachstellen ---------- */
@@ -1331,6 +1358,7 @@ VIEWS.einst = () => {
   let h = topbar('Einstellungen', {noBack:true, right:''});
   h += `<h3>Lernen</h3><div class="card" style="padding-top:2px;padding-bottom:2px">
     <div class="set"><div class="lab">Tagesziel<small>Fragen pro Tag (0 = kein Ziel)</small></div>${num('tagesziel', E.tagesziel, 0, 500)}</div>
+    <div class="set" style="flex-wrap:wrap"><div class="lab">Alles sicher bis<small>so lange vor der Prüfung, danach nur noch wiederholen</small></div>${seg('puffer', [[0, 'Prüfung'], [7, '1 Woche'], [14, '2 Wochen'], [21, '3 Wochen']])}</div>
     <div class="set"><div class="lab">Tagesziel an Prüfungstermine anpassen<small>erhöht das Ziel, wenn ein Termin naht${E.zielAuto && zielHeute() !== E.tagesziel ? ` · heute: ${zielHeute()}` : ''}</small></div>${sw('zielAuto')}</div>
     <div class="set" style="flex-wrap:wrap"><div class="lab">Fragen pro Runde<small>beim Lernen und Wiederholen</small></div>${seg('runde', [[0, 'Alle'], [10, '10'], [20, '20'], [50, '50']])}</div>
     <div class="set" style="flex-wrap:wrap"><div class="lab">„Sicher“ ab<small>so oft in Folge richtig</small></div>${seg('sicherAb', [[2, '2×'], [3, '3×']])}</div>
