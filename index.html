@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lern-App">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Lern-App</title>
+<style>
+:root{
+  --bg:#f4f5f2;--card:#fff;--ink:#1c2321;--mute:#5f6b66;--line:#dfe3df;
+  --pri:#14532d;--pri2:#1f7a45;--priInk:#fff;--soft:#e8f1eb;
+  --gruen:#2f9e57;--gelb:#e0a800;--rot:#d1373a;--neu:#b8c0bb;
+  --okbg:#e6f5ea;--badbg:#fdeaea;--warnbg:#fff4d6;
+  --r:14px;--sh:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#111614;--card:#1a211e;--ink:#e7ece9;--mute:#9aa8a1;--line:#2c3631;
+  --pri:#3fae6a;--pri2:#56c47f;--priInk:#08130d;--soft:#1f2d25;
+  --neu:#4a5650;--okbg:#16301f;--badbg:#3a1a1b;--warnbg:#3a3014;
+  --sh:none;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{min-height:110px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px 40px}
+.bar-top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px;padding:10px 0 8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.bar-top h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{border:0;background:transparent;border-radius:10px;padding:8px 10px;font-size:15px;position:relative}
+.ib:active{background:var(--soft)}
+.dot-badge{position:absolute;top:2px;right:2px;background:var(--rot);color:#fff;font-size:11px;border-radius:9px;padding:0 5px;line-height:17px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);border:1px solid var(--line);padding:14px;margin:10px 0}
+.card.tap{cursor:pointer}
+.card.tap:active{transform:scale(.995)}
+h2{font-size:17px;margin:0 0 4px}
+h3{font-size:15px;margin:14px 0 6px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.mute{color:var(--mute);font-size:14px}
+.small{font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.end{justify-content:flex-end}
+.grow{flex:1}
+.btn{border:0;border-radius:11px;padding:11px 16px;background:var(--pri);color:var(--priInk);font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.sec{background:var(--soft);color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--mute);font-weight:500;padding:8px 10px}
+.btn.danger{background:var(--rot);color:#fff}
+.btn.sm{padding:7px 11px;font-size:14px}
+.btn.wide{width:100%}
+.pbar{display:flex;height:9px;border-radius:6px;overflow:hidden;background:var(--neu);margin:8px 0 4px}
+.pbar i{display:block;height:100%}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;background:var(--c)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);vertical-align:middle}
+.uk{border-top:1px solid var(--line);padding:10px 0 4px}
+.uk:first-of-type{margin-top:8px}
+.lz{margin:6px 0 2px 18px;padding:0;font-size:13.5px;color:var(--mute)}
+details summary{cursor:pointer;color:var(--mute);font-size:13.5px}
+.empty{text-align:center;padding:40px 10px;color:var(--mute)}
+/* Quiz */
+.qhead{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.qprog{height:4px;background:var(--line);border-radius:3px;overflow:hidden;margin:6px 0 4px}
+.qprog i{display:block;height:100%;background:var(--pri)}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin-bottom:8px}
+.tag{background:var(--soft);border-radius:6px;padding:2px 7px}
+.tag.warn{background:var(--warnbg);color:var(--ink)}
+.frage{font-size:17px;font-weight:600;margin:2px 0 12px;white-space:normal}
+.hint{font-size:13px;color:var(--mute);margin:-6px 0 10px}
+.opt{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;margin:7px 0}
+.opt .key{flex:0 0 26px;height:26px;border-radius:7px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.opt.sel{border-color:var(--pri);background:var(--soft)}
+.opt.sel .key{background:var(--pri);color:var(--priInk)}
+.opt.ok{border-color:var(--gruen);background:var(--okbg)}
+.opt.bad{border-color:var(--rot);background:var(--badbg)}
+.opt.miss{border-style:dashed}
+.opt:disabled{cursor:default;color:var(--ink);opacity:1}
+.optnote{font-size:12px;color:var(--mute);margin-left:auto;white-space:nowrap;padding-left:6px}
+.zahl{display:flex;gap:8px;align-items:center}
+.zahl input{font-size:18px;max-width:240px}
+.zahl input.ok{border-color:var(--gruen);background:var(--okbg)}
+.zahl input.bad{border-color:var(--rot);background:var(--badbg)}
+.unit{font-weight:600;color:var(--mute)}
+.zrow{border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;margin:7px 0}
+.zrow.ok{border-color:var(--gruen);background:var(--okbg)}
+.zrow.bad{border-color:var(--rot);background:var(--badbg)}
+.ztext{display:flex;gap:8px;justify-content:space-between;margin-bottom:7px}
+.ztext b{white-space:nowrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:5px 12px;font-size:14px}
+.chip.sel{background:var(--pri);border-color:var(--pri);color:var(--priInk)}
+.chip:disabled{cursor:default;opacity:1}
+.tbl{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+.tbl th{border-bottom:2px solid var(--ink);text-align:left;padding:4px 6px}
+.tbl td{padding:4px 6px;vertical-align:top;border-bottom:1px solid var(--line)}
+.tbl td.n{text-align:right;white-space:nowrap}
+.tbl .sep{border-left:2px solid var(--ink)}
+.rl{list-style:none;padding:0;margin:0}
+.rl li{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:8px 8px 8px 10px;margin:7px 0;background:var(--card)}
+.rl li.ok{border-color:var(--gruen);background:var(--okbg)}
+.rl li.bad{border-color:var(--rot);background:var(--badbg)}
+.rl .num{flex:0 0 24px;height:24px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.rl .t{flex:1}
+.mv{border:1px solid var(--line);background:var(--card);border-radius:8px;width:36px;height:34px;font-size:14px}
+.mv:disabled{opacity:.3}
+.fb{border-radius:12px;padding:12px;margin-top:12px}
+.fb.ok{background:var(--okbg)}
+.fb.bad{background:var(--badbg)}
+.fbh{font-weight:700;margin-bottom:4px}
+.erk{margin:8px 0}
+.src{font-size:12.5px;color:var(--mute)}
+.qfoot{display:flex;gap:8px;align-items:center;margin-top:14px}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+.timer.low{color:var(--rot)}
+.big{font-size:40px;font-weight:800;line-height:1.1}
+.reslist .it{display:flex;gap:8px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.reslist .it:last-child{border-bottom:0}
+.reslist .it span.t{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ok-c{color:var(--gruen);font-weight:700}.bad-c{color:var(--rot);font-weight:700}
+.msg{border-radius:10px;padding:9px 11px;margin:6px 0;font-size:14px}
+.msg.err{background:var(--badbg)}.msg.warn{background:var(--warnbg)}.msg.ok{background:var(--okbg)}
+.filebtn{position:relative;overflow:hidden;display:inline-block}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+label.chk{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:15px}
+label.chk input{width:auto}
+.field{margin:10px 0}.field label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+/* Modal + Toast */
+#modal{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}
+#modal.on{display:flex}
+.mbox{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+@media (min-width:760px){#modal{align-items:center}.mbox{border-radius:18px}}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="modal"><div class="mbox" id="mbox"></div></div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* ============ Speicher ============ */
+const KEY = 'lernapp.v1';
+const DEF = () => ({pakete:{}, fp:{}, meld:[], pruef:{anzahl:20, minuten:30, grenze:50}});
+let S = DEF();
+let storageOK = true;
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){ const o = JSON.parse(raw); S = Object.assign(DEF(), o); }
+  }catch(e){ storageOK = false; }
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); storageOK = true; }
+  catch(e){ storageOK = false; toast('Speichern nicht möglich – bitte Fortschritt exportieren.'); }
+}
+
+/* ============ Hilfen ============ */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const txt = s => esc(s).replace(/\n/g, '<br>');
+const fmt = n => (typeof n === 'number' && isFinite(n)) ? n.toLocaleString('de-DE', {maximumFractionDigits:6}) : esc(n);
+const fmtBetrag = n => (typeof n === 'number') ? n.toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2}) : '';
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const range = n => Array.from({length:n}, (_, i) => i);
+const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+let toastT;
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), 2600); }
+function parseNum(s){
+  s = String(s ?? '').trim().replace(/[^\d,.\-+]/g, '');
+  if(!s) return null;
+  if(s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if(/^[+-]?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const v = Number(s);
+  return (s !== '' && isFinite(v)) ? v : null;
+}
+const quelleText = q => {
+  const d = q.quelle || {}; if(!d.dokument && !d.seite) return '';
+  let s = String(d.seite ?? '');
+  if(/^\d/.test(s)) s = 'S. ' + s;
+  return [d.dokument, s].filter(Boolean).join(' · ');
+};
+
+/* ============ Index ============ */
+let IDX = {fragen:{}, meta:{}, faecher:{}};
+function rebuild(){
+  IDX = {fragen:{}, meta:{}, faecher:{}};
+  const pk = Object.values(S.pakete).sort((a,b)=>a.paket.id.localeCompare(b.paket.id,'de',{numeric:true}));
+  for(const p of pk){
+    const k = p.paket.fach_kuerzel;
+    const F = IDX.faecher[k] || (IDX.faecher[k] = {kuerzel:k, name:p.paket.fach || k, pakete:[], kats:[], uk:{}, ids:[]});
+    F.pakete.push(p);
+    for(const kat of (p.kategorien || [])){
+      let K = F.kats.find(x => x.id === kat.id);
+      if(!K){ K = {id:kat.id, titel:kat.titel || kat.id, uks:[]}; F.kats.push(K); }
+      for(const u of (kat.unterkategorien || [])){
+        if(!F.uk[u.id]){ const U = {id:u.id, titel:u.titel || u.id, lernziele:u.lernziele || [], kat:K.id, ids:[]}; F.uk[u.id] = U; K.uks.push(U); }
+      }
+    }
+    for(const q of p.fragen){
+      let U = F.uk[q.unterkategorie];
+      if(!U){
+        const kid = p.paket.id + '-ohne';
+        let K = F.kats.find(x => x.id === kid);
+        if(!K){ K = {id:kid, titel:'Ohne Zuordnung ('+p.paket.id+')', uks:[]}; F.kats.push(K); }
+        U = F.uk[kid] || (F.uk[kid] = {id:kid, titel:'Ohne Unterkategorie', lernziele:[], kat:kid, ids:[]});
+        if(!K.uks.includes(U)) K.uks.push(U);
+      }
+      if(IDX.fragen[q.id]) continue; // doppelte ID: erste gewinnt
+      IDX.fragen[q.id] = q;
+      IDX.meta[q.id] = {paket:p.paket.id, version:p.paket.version, fach:k, uk:U.id, kat:U.kat};
+      U.ids.push(q.id); F.ids.push(q.id);
+    }
+  }
+}
+const katIds = K => K.uks.flatMap(u => u.ids);
+
+/* ============ Status ============ */
+// neu = nie beantwortet, rot = zuletzt falsch, gelb = zuletzt richtig, gruen = 2x richtig in Folge (sicher)
+const ST = {gruen:{l:'sicher', c:'var(--gruen)'}, gelb:{l:'1× richtig', c:'var(--gelb)'}, rot:{l:'falsch', c:'var(--rot)'}, neu:{l:'neu', c:'var(--neu)'}};
+function st(id){ const p = S.fp[id]; if(!p) return 'neu'; if(p.s >= 2) return 'gruen'; return p.l ? 'gelb' : 'rot'; }
+function record(id, ok){
+  const p = S.fp[id] || {s:0, r:0, f:0};
+  p.s = ok ? (p.s||0) + 1 : 0; p.l = ok ? 1 : 0;
+  if(ok) p.r = (p.r||0) + 1; else p.f = (p.f||0) + 1;
+  p.t = Date.now(); S.fp[id] = p;
+}
+function counts(ids){ const c = {gruen:0, gelb:0, rot:0, neu:0}; ids.forEach(i => c[st(i)]++); return c; }
+function pbar(ids, legend=true){
+  const c = counts(ids), n = ids.length || 1;
+  const seg = ['gruen','gelb','rot'].map(k => c[k] ? `<i style="width:${c[k]/n*100}%;background:${ST[k].c}"></i>` : '').join('');
+  const lg = legend ? `<div class="legend">${['gruen','gelb','rot','neu'].map(k => `<span style="--c:${ST[k].c}">${c[k]} ${ST[k].l}</span>`).join('')}</div>` : '';
+  return `<div class="pbar">${seg}</div>${lg}`;
+}
+const unsicher = ids => ids.filter(i => st(i) !== 'gruen');
+
+/* ============ Navigation ============ */
+let V = {name:'home'}; const STACK = [];
+function go(name, p={}){ STACK.push(V); V = Object.assign({name}, p); render(); window.scrollTo(0,0); }
+function back(){ V = STACK.pop() || {name:'home'}; render(); window.scrollTo(0,0); }
+function home(){ STACK.length = 0; V = {name:'home'}; render(); window.scrollTo(0,0); }
+
+function topbar(title, opts={}){
+  const n = S.meld.length;
+  return `<div class="bar-top">
+    ${opts.noBack ? '' : `<button class="ib" data-act="${opts.backAct || 'back'}" aria-label="Zurück">←</button>`}
+    <h1>${esc(title)}</h1>
+    ${opts.right ?? `<button class="ib" data-act="go" data-v="meld" aria-label="Gemeldete Fragen">⚑${n ? `<span class="dot-badge">${n}</span>` : ''}</button>
+    <button class="ib" data-act="go" data-v="daten" aria-label="Daten">⋯</button>`}
+  </div>`;
+}
+
+/* ============ Views ============ */
+const VIEWS = {};
+function render(){ clearInterval(timerI); (VIEWS[V.name] || VIEWS.home)(); }
+const app = $('#app');
+
+VIEWS.home = () => {
+  const F = Object.values(IDX.faecher).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  let h = topbar('Lern-App', {noBack:true});
+  if(!storageOK) h += `<div class="msg warn">Lokaler Speicher ist hier nicht verfügbar. Fortschritt geht beim Schließen verloren – exportiere ihn unter „⋯“.</div>`;
+  if(!F.length){
+    h += `<div class="empty"><div style="font-size:42px">📚</div><p>Noch kein Wissenspaket geladen.</p><button class="btn" data-act="go" data-v="laden">Wissenspaket laden</button></div>`;
+  } else {
+    h += `<h3>Fächer</h3>`;
+    for(const f of F){
+      const c = counts(f.ids);
+      h += `<div class="card tap" data-act="go" data-v="fach" data-k="${esc(f.kuerzel)}">
+        <div class="row"><h2 class="grow">${esc(f.name)}</h2><span class="mute">${Math.round(c.gruen/(f.ids.length||1)*100)} %</span></div>
+        <div class="mute small">${f.ids.length} Fragen · ${f.kats.length} Kategorien · ${f.pakete.length} Paket${f.pakete.length>1?'e':''}</div>
+        ${pbar(f.ids)}
+      </div>`;
+    }
+    h += `<div class="row" style="margin-top:14px"><button class="btn sec grow" data-act="go" data-v="laden">+ Wissenspaket laden</button></div>`;
+  }
+  app.innerHTML = h;
+};
+
+VIEWS.fach = () => {
+  const F = IDX.faecher[V.k]; if(!F){ home(); return; }
+  const un = unsicher(F.ids);
+  let h = topbar(F.name);
+  h += `<div class="card">${pbar(F.ids)}
+    <div class="row" style="margin-top:10px">
+      <button class="btn grow" data-act="wdh" data-scope="fach" ${un.length?'':'disabled'}>Wiederholen (${un.length})</button>
+      <button class="btn sec grow" data-act="pruefSetup">Prüfung</button>
+    </div></div>`;
+  h += `<h3>Kategorien</h3>`;
+  for(const K of F.kats){
+    const ids = katIds(K), u = unsicher(ids), open = OPEN.has(K.id);
+    h += `<div class="card">
+      <div class="row tap" data-act="toggle" data-id="${esc(K.id)}" style="cursor:pointer"><h2 class="grow">${esc(K.titel)}</h2><span class="mute">${open?'▾':'▸'} ${ids.length}</span></div>
+      ${pbar(ids)}
+      <div class="row" style="margin-top:8px">
+        <button class="btn sm" data-act="lernen" data-scope="kat" data-id="${esc(K.id)}" ${ids.length?'':'disabled'}>Lernen</button>
+        <button class="btn sec sm" data-act="wdh" data-scope="kat" data-id="${esc(K.id)}" ${u.length?'':'disabled'}>Wiederholen (${u.length})</button>
+      </div>`;
+    if(open){
+      for(const U of K.uks){
+        h += `<div class="uk"><div class="row"><div class="grow"><b>${esc(U.titel)}</b><div class="mute small">${U.ids.length} Fragen</div></div>
+          <button class="btn sm sec" data-act="lernen" data-scope="uk" data-id="${esc(U.id)}" ${U.ids.length?'':'disabled'}>Lernen</button></div>
+          ${pbar(U.ids, false)}
+          ${U.lernziele.length ? `<details><summary>Lernziele (${U.lernziele.length})</summary><ul class="lz">${U.lernziele.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>` : ''}
+        </div>`;
+      }
+    }
+    h += `</div>`;
+  }
+  h += `<h3>Pakete</h3>`;
+  for(const p of F.pakete){
+    h += `<div class="card"><div class="row"><div class="grow"><b>${esc(p.paket.titel || p.paket.id)}</b>
+      <div class="mute small">${esc(p.paket.id)} · Version ${esc(p.paket.version)} · ${p.fragen.length} Fragen</div>
+      ${(p.paket.quellen||[]).length ? `<div class="mute small">Quellen: ${p.paket.quellen.map(esc).join('; ')}</div>` : ''}</div>
+      <button class="btn ghost sm" data-act="delPaket" data-id="${esc(p.paket.id)}">Entfernen</button></div></div>`;
+  }
+  app.innerHTML = h;
+};
+const OPEN = new Set();
+
+/* ---------- Paket laden ---------- */
+VIEWS.laden = () => {
+  app.innerHTML = topbar('Wissenspaket laden') + `
+  <div class="card">
+    <p class="mute" style="margin-top:0">Wähle eine oder mehrere JSON-Dateien. Ein Paket mit gleicher ID ersetzt das alte – dein Fortschritt bleibt erhalten, solange die Frage-IDs gleich sind.</p>
+    <span class="filebtn btn">Datei(en) wählen<input type="file" accept=".json,application/json,text/plain" multiple data-file="paket"></span>
+  </div>
+  <div class="card">
+    <div class="field"><label>… oder JSON hier einfügen</label><textarea id="pasteJson" placeholder='{"paket": {...}, "kategorien": [...], "fragen": [...]}'></textarea></div>
+    <button class="btn sec" data-act="pastePaket">Einfügen &amp; laden</button>
+  </div>
+  <div id="ladeMsg"></div>`;
+};
+
+function normPaket(o){
+  const E = [], W = [];
+  if(!o || typeof o !== 'object') return {E:['Keine gültige JSON-Struktur.'], W};
+  const P = o.paket;
+  if(!P || !P.id) E.push('„paket.id“ fehlt.');
+  if(P && !P.fach_kuerzel) E.push('„paket.fach_kuerzel“ fehlt.');
+  if(!Array.isArray(o.fragen)) E.push('„fragen“ fehlt oder ist keine Liste.');
+  if(E.length) return {E, W};
+  P.version = P.version ?? 1;
+  o.kategorien = Array.isArray(o.kategorien) ? o.kategorien : [];
+  const uks = new Set(o.kategorien.flatMap(k => (k.unterkategorien||[]).map(u => u.id)));
+  const seen = new Set(), ok = [];
+  const pre = P.fach_kuerzel + '-';
+  for(const [n, q] of o.fragen.entries()){
+    const lab = q && q.id ? q.id : `Frage #${n+1}`;
+    const bad = m => { E.push(`${lab}: ${m} – Frage übersprungen.`); };
+    if(!q || !q.id){ bad('keine ID'); continue; }
+    if(seen.has(q.id)){ bad('ID doppelt im Paket'); continue; }
+    seen.add(q.id);
+    if(!String(q.id).startsWith(pre)) W.push(`${q.id}: ID beginnt nicht mit „${pre}“.`);
+    if(!q.frage) { bad('Fragetext fehlt'); continue; }
+    q.typ = String(q.typ || '').trim();
+    if(q.richtig !== undefined && !Array.isArray(q.richtig)) q.richtig = [q.richtig];
+    if(Array.isArray(q.richtig)) q.richtig = q.richtig.map(Number);
+    const nOpt = Array.isArray(q.optionen) ? q.optionen.length : 0;
+    let fehler = '';
+    switch(q.typ){
+      case 'mc':
+        if(nOpt < 2) fehler = 'zu wenige Optionen';
+        else if(!q.richtig || q.richtig.length !== 1) fehler = '„richtig“ muss genau einen Index enthalten';
+        else if(nOpt !== 4) W.push(`${q.id}: mc hat ${nOpt} statt 4 Optionen.`);
+        break;
+      case 'mc_multi':
+        if(nOpt < 2) fehler = 'zu wenige Optionen';
+        else if(!q.richtig || !q.richtig.length) fehler = '„richtig“ fehlt';
+        break;
+      case 'zahl':
+        if(!q.loesung || typeof q.loesung.wert !== 'number') fehler = '„loesung.wert“ fehlt oder ist keine Zahl';
+        else q.loesung.toleranz = Math.abs(Number(q.loesung.toleranz) || 0);
+        break;
+      case 'zuordnung_tabelle': {
+        const t = q.tabelle;
+        if(!t || !Array.isArray(t.spalten) || t.spalten.length < 2) fehler = '„tabelle.spalten“ braucht mindestens 2 Spalten';
+        else if(!Array.isArray(t.eintraege) || !t.eintraege.length) fehler = '„tabelle.eintraege“ fehlt';
+        else if(t.eintraege.some(e => !(e.spalte === null || e.spalte === -1 || (Number.isInteger(e.spalte) && e.spalte >= 0 && e.spalte < t.spalten.length)))) fehler = 'ein Eintrag hat eine ungültige „spalte“';
+        break; }
+      case 'reihenfolge':
+        if(nOpt < 2) fehler = 'zu wenige Schritte in „optionen“';
+        else if(q.richtig && !(q.richtig.length === nOpt && sameSet(q.richtig, range(nOpt)))) fehler = '„richtig“ muss jede Position genau einmal enthalten';
+        break;
+      default: fehler = `unbekannter Typ „${q.typ}“`;
+    }
+    if(!fehler && (q.typ === 'mc' || q.typ === 'mc_multi') && q.richtig.some(i => !(i >= 0 && i < nOpt))) fehler = '„richtig“ verweist auf eine nicht vorhandene Option';
+    if(fehler){ bad(fehler); continue; }
+    if(!uks.has(q.unterkategorie)) W.push(`${q.id}: Unterkategorie „${q.unterkategorie}“ gibt es nicht – unter „Ohne Zuordnung“ einsortiert.`);
+    if(!q.erklaerung) W.push(`${q.id}: keine Erklärung.`);
+    if(!q.quelle) W.push(`${q.id}: keine Quellenangabe.`);
+    ok.push(q);
+  }
+  o.fragen = ok;
+  return {E, W, p:o};
+}
+
+async function ladePaketText(text, name){
+  let o;
+  try{ o = JSON.parse(text); }catch(e){ return {html:`<div class="msg err"><b>${esc(name)}</b>: Keine gültige JSON-Datei (${esc(e.message)}).</div>`}; }
+  if(o && (o.typ === 'lernapp-fortschritt' || o.typ === 'lernapp-backup')){
+    const r = importFortschritt(o, false);
+    return {html:`<div class="msg ok"><b>${esc(name)}</b> ist eine Fortschritts-Sicherung: ${esc(r)}</div>`};
+  }
+  const r = normPaket(o);
+  if(!r.p){ return {html:`<div class="msg err"><b>${esc(name)}</b>: ${r.E.map(esc).join('<br>')}</div>`}; }
+  const P = r.p.paket, alt = S.pakete[P.id];
+  if(alt && Number(P.version) < Number(alt.paket.version)){
+    const ja = await ask(`Paket „${P.id}“ ist bereits in Version ${alt.paket.version} geladen. Durch die ältere Version ${P.version} ersetzen?`, 'Ersetzen');
+    if(!ja) return {html:`<div class="msg warn"><b>${esc(name)}</b>: nicht geladen (ältere Version).</div>`};
+  }
+  // doppelte IDs mit anderen Paketen
+  for(const q of r.p.fragen){ const m = IDX.meta[q.id]; if(m && m.paket !== P.id) r.W.push(`${q.id}: ID existiert schon in Paket ${m.paket} – diese Frage wird ausgeblendet.`); }
+  S.pakete[P.id] = r.p; save(); rebuild();
+  const was = alt ? `aktualisiert (v${alt.paket.version} → v${P.version})` : 'geladen';
+  let h = `<div class="msg ok"><b>${esc(P.titel || P.id)}</b> ${was}: ${r.p.fragen.length} Fragen, Fach „${esc(P.fach || P.fach_kuerzel)}“.</div>`;
+  if(r.E.length) h += `<div class="msg err"><b>${r.E.length} Fehler:</b><br>${r.E.map(esc).join('<br>')}</div>`;
+  if(r.W.length) h += `<div class="msg warn"><details><summary><b>${r.W.length} Hinweise</b></summary>${r.W.map(esc).join('<br>')}</details></div>`;
+  return {html:h, ok:true, k:P.fach_kuerzel};
+}
+async function ladeDateien(files){
+  let h = '', k = null;
+  for(const f of files){ const r = await ladePaketText(await f.text(), f.name); h += r.html; if(r.k) k = r.k; }
+  zeigeLadeErgebnis(h, k);
+}
+function zeigeLadeErgebnis(h, k){
+  const m = $('#ladeMsg'); if(!m) return;
+  m.innerHTML = h + (k ? `<button class="btn wide" data-act="go" data-v="fach" data-k="${esc(k)}" style="margin-top:8px">Zum Fach</button>` : '');
+  m.scrollIntoView({behavior:'smooth'});
+}
+
+/* ---------- Quiz ---------- */
+let Q = null, timerI = null;
+const TYP_HINT = {mc:'Eine Antwort ist richtig.', mc_multi:'Mehrere Antworten können richtig sein.', zahl:'Ergebnis eingeben.', zuordnung_tabelle:'Ordne jeden Eintrag einer Spalte zu.', reihenfolge:'Bring die Schritte in die richtige Reihenfolge (▲▼).'};
+const colOf = e => (e.spalte === null || e.spalte === -1 || e.spalte === undefined) ? -1 : e.spalte;
+const hatAus = q => q.tabelle.eintraege.some(e => colOf(e) === -1);
+const korrektOrder = q => (q.richtig && q.richtig.length === q.optionen.length) ? q.richtig : range(q.optionen.length);
+
+function newItem(id){
+  const q = IDX.fragen[id], it = {id, rev:false, ok:null};
+  switch(q.typ){
+    case 'mc': case 'mc_multi': it.perm = shuffle(range(q.optionen.length)); it.a = {sel:[]}; break;
+    case 'zahl': it.a = {v:''}; break;
+    case 'zuordnung_tabelle': it.perm = shuffle(range(q.tabelle.eintraege.length)); it.a = {m:{}}; break;
+    case 'reihenfolge': {
+      const k = korrektOrder(q); let o = shuffle(range(q.optionen.length)), n = 0;
+      while(o.length > 1 && o.every((x,i)=>x===k[i]) && n++ < 10) o = shuffle(o);
+      it.a = {o}; break; }
+  }
+  return it;
+}
+function complete(q, a){
+  switch(q.typ){
+    case 'mc': return a.sel.length === 1;
+    case 'mc_multi': return a.sel.length >= 1;
+    case 'zahl': return parseNum(a.v) !== null;
+    case 'zuordnung_tabelle': return q.tabelle.eintraege.every((_, i) => a.m[i] !== undefined);
+    case 'reihenfolge': return true;
+  }
+}
+function grade(q, a){
+  switch(q.typ){
+    case 'mc': case 'mc_multi': return sameSet(a.sel, q.richtig);
+    case 'zahl': { const v = parseNum(a.v); return v !== null && Math.abs(v - q.loesung.wert) <= q.loesung.toleranz + 1e-9; }
+    case 'zuordnung_tabelle': return q.tabelle.eintraege.every((e, i) => a.m[i] === colOf(e));
+    case 'reihenfolge': { const k = korrektOrder(q); return a.o.every((x, i) => x === k[i]); }
+  }
+}
+function startQuiz(mode, ids, title, extra={}){
+  if(!ids.length){ toast('Keine passenden Fragen.'); return; }
+  Q = Object.assign({mode, title, fach:V.k, i:0, items:ids.map(newItem), start:Date.now()}, extra);
+  go('quiz');
+}
+const RANK = {rot:0, neu:1, gelb:2, gruen:3};
+function scopeIds(d){
+  const F = IDX.faecher[V.k];
+  if(d.scope === 'fach') return F.ids.slice();
+  if(d.scope === 'kat') return katIds(F.kats.find(k => k.id === d.id));
+  return F.uk[d.id].ids.slice();
+}
+function scopeTitle(d){
+  const F = IDX.faecher[V.k];
+  if(d.scope === 'fach') return F.name;
+  if(d.scope === 'kat') return F.kats.find(k => k.id === d.id).titel;
+  return F.uk[d.id].titel;
+}
+
+function cardHtml(it, interactive){
+  const q = IDX.fragen[it.id], a = it.a, rev = it.rev, s = st(it.id);
+  const dis = (rev || !interactive) ? 'disabled' : '';
+  let b = '';
+  if(q.typ === 'mc' || q.typ === 'mc_multi'){
+    const multi = q.typ === 'mc_multi';
+    b = it.perm.map((oi, pos) => {
+      const sel = a.sel.includes(oi), r = q.richtig.includes(oi);
+      let cls = sel ? 'sel' : '', note = '';
+      if(rev){ cls = r ? 'ok' : (sel ? 'bad' : ''); if(r && !sel){ cls += ' miss'; note = multi ? 'fehlte' : 'richtig'; } if(sel && !r) note = 'deine Wahl'; }
+      const key = multi ? (sel ? '✓' : '') : String.fromCharCode(65 + pos);
+      return `<button class="opt ${cls}" data-act="opt" data-i="${oi}" ${dis}><span class="key">${key}</span><span>${txt(q.optionen[oi])}</span>${note ? `<span class="optnote">${note}</span>` : ''}</button>`;
+    }).join('');
+  } else if(q.typ === 'zahl'){
+    const L = q.loesung, okc = rev ? (it.ok ? 'ok' : 'bad') : '';
+    b = `<div class="zahl"><input id="zahlIn" class="${okc}" inputmode="decimal" autocomplete="off" placeholder="z. B. 1.250,50" value="${esc(a.v)}" data-inp="zahl" ${dis}>${L.einheit ? `<span class="unit">${esc(L.einheit)}</span>` : ''}</div>`;
+    if(rev) b += `<div class="mute small" style="margin-top:6px">Lösung: <b>${fmt(L.wert)}${L.einheit ? ' ' + esc(L.einheit) : ''}</b>${L.toleranz ? ` (Toleranz ± ${fmt(L.toleranz)})` : ''}</div>`;
+  } else if(q.typ === 'zuordnung_tabelle'){
+    const T = q.tabelle, cols = T.spalten.map((c, i) => [i, c]);
+    if(hatAus(q)) cols.push([-1, 'passt nicht']);
+    b = it.perm.map(ei => {
+      const e = T.eintraege[ei], cur = a.m[ei];
+      const rc = rev ? (cur === colOf(e) ? 'ok' : 'bad') : '';
+      return `<div class="zrow ${rc}"><div class="ztext"><span>${txt(e.text)}</span>${typeof e.betrag === 'number' ? `<b>${fmtBetrag(e.betrag)}${T.einheit ? ' ' + esc(T.einheit) : ''}</b>` : ''}</div>
+        <div class="chips">${cols.map(([ci, c]) => `<button class="chip ${cur === ci ? 'sel' : ''}" data-act="zuo" data-e="${ei}" data-c="${ci}" ${dis}>${esc(c)}</button>`).join('')}</div></div>`;
+    }).join('');
+    if(rev) b += loesTabelle(q);
+  } else if(q.typ === 'reihenfolge'){
+    const k = korrektOrder(q), n = a.o.length;
+    b = `<ol class="rl">${a.o.map((oi, pos) => `<li class="${rev ? (k[pos] === oi ? 'ok' : 'bad') : ''}"><span class="num">${pos+1}</span><span class="t">${txt(q.optionen[oi])}</span>
+      ${(rev || !interactive) ? '' : `<button class="mv" data-act="mv" data-p="${pos}" data-d="-1" ${pos===0?'disabled':''} aria-label="nach oben">▲</button><button class="mv" data-act="mv" data-p="${pos}" data-d="1" ${pos===n-1?'disabled':''} aria-label="nach unten">▼</button>`}</li>`).join('')}</ol>`;
+    if(rev && !it.ok) b += `<div class="mute small" style="margin-top:8px"><b>Richtige Reihenfolge:</b><ol style="margin:4px 0 0 18px;padding:0">${k.map(i => `<li>${txt(q.optionen[i])}</li>`).join('')}</ol></div>`;
+  }
+  const meta = `<div class="meta"><span><span class="dot" style="--c:${ST[s].c}"></span> ${ST[s].l}</span>${q.stufe ? `<span class="tag">Stufe ${esc(q.stufe)}</span>` : ''}${q.herkunft === 'ergaenzt' ? '<span class="tag warn">ergänzt</span>' : ''}<span class="grow"></span><span>${esc(q.id)}</span></div>`;
+  return `<div class="card">${meta}<div class="frage">${txt(q.frage)}</div>${rev ? '' : `<div class="hint">${TYP_HINT[q.typ]}</div>`}${b}${rev ? feedback(it) : ''}</div>`;
+}
+function loesTabelle(q){
+  const T = q.tabelle, E = T.eintraege, sum = {};
+  const hatB = E.some(e => typeof e.betrag === 'number');
+  const cols = T.spalten.map((c, i) => E.filter(e => colOf(e) === i));
+  const maxR = Math.max(...cols.map(c => c.length));
+  let h = `<div class="mute small" style="margin-top:10px"><b>Lösung:</b></div><table class="tbl"><tr>${T.spalten.map((c, i) => `<th class="${i ? 'sep' : ''}" colspan="${hatB ? 2 : 1}">${esc(c)}</th>`).join('')}</tr>`;
+  for(let r = 0; r < maxR; r++){
+    h += '<tr>' + cols.map((c, i) => { const e = c[r]; if(e && typeof e.betrag === 'number') sum[i] = (sum[i] || 0) + e.betrag;
+      return `<td class="${i ? 'sep' : ''}">${e ? txt(e.text) : ''}</td>${hatB ? `<td class="n">${e && typeof e.betrag === 'number' ? fmtBetrag(e.betrag) : ''}</td>` : ''}`; }).join('') + '</tr>';
+  }
+  if(hatB) h += '<tr>' + cols.map((_, i) => `<td class="${i ? 'sep' : ''}"><b>Summe</b></td><td class="n"><b>${fmtBetrag(sum[i] || 0)}</b></td>`).join('') + '</tr>';
+  h += '</table>';
+  const aus = E.filter(e => colOf(e) === -1);
+  if(aus.length) h += `<div class="mute small" style="margin-top:4px">Passt nicht: ${aus.map(e => esc(e.text)).join('; ')}</div>`;
+  return h;
+}
+function feedback(it){
+  const q = IDX.fragen[it.id];
+  let sol = '';
+  if(!it.ok && q.typ === 'mc') sol = `<div>Richtig ist: <b>${txt(q.optionen[q.richtig[0]])}</b></div>`;
+  const qt = quelleText(q);
+  return `<div class="fb ${it.ok ? 'ok' : 'bad'}"><div class="fbh">${it.ok ? '✓ Richtig' : (it.unbeantwortet ? '– Nicht beantwortet' : '✗ Leider falsch')}</div>${sol}
+    ${q.erklaerung ? `<div class="erk">${txt(q.erklaerung)}</div>` : ''}
+    ${qt ? `<div class="src">Quelle: ${esc(qt)}</div>` : ''}
+    ${q.herkunft === 'ergaenzt' ? `<div class="src">⚠︎ Ergänzt – nicht aus deinen Unterlagen.</div>` : ''}</div>`;
+}
+
+VIEWS.quiz = () => {
+  if(!Q){ home(); return; }
+  if(Q.done){ return VIEWS.ergebnis(); }
+  const it = Q.items[Q.i], q = IDX.fragen[it.id], P = Q.mode === 'pruefung';
+  const total = Q.items.length;
+  const label = {lernen:'Lernen', wdh:'Wiederholen', pruefung:'Prüfung'}[Q.mode];
+  const gem = S.meld.some(m => m.id === it.id);
+  let h = topbar(Q.title, {backAct:'quit', right: P ? `<span class="timer" id="timer"></span><button class="btn sm" data-act="abgeben" style="margin-left:6px">Abgeben</button>` : ''});
+  h += `<div class="qhead"><span>${label}</span><span class="grow"></span><span>${Q.i + 1} / ${total}</span></div><div class="qprog"><i style="width:${(Q.i)/total*100}%"></i></div>`;
+  h += cardHtml(it, true);
+  let main;
+  if(P) main = Q.i < total - 1 ? `<button class="btn grow" data-act="pnext">Weiter</button>` : `<button class="btn grow" data-act="abgeben">Abgeben</button>`;
+  else main = it.rev ? `<button class="btn grow" data-act="next" id="mainBtn">${Q.i < total - 1 ? 'Weiter' : 'Fertig'}</button>`
+                     : `<button class="btn grow" data-act="check" id="mainBtn" ${complete(q, it.a) ? '' : 'disabled'}>Antwort prüfen</button>`;
+  h += `<div class="qfoot">${P ? `<button class="btn sec" data-act="pprev" ${Q.i ? '' : 'disabled'}>Zurück</button>` : ''}${main}</div>`;
+  h += `<div class="row" style="margin-top:6px"><button class="btn ghost sm" data-act="melden" data-id="${esc(it.id)}">${gem ? '⚑ Gemeldet (bearbeiten)' : '⚑ Frage melden'}</button></div>`;
+  app.innerHTML = h;
+  if(P){ tick(); timerI = setInterval(tick, 1000); }
+};
+function tick(){
+  const el = $('#timer'); if(!el || !Q) return;
+  if(!Q.limit){ const s = Math.floor((Date.now() - Q.start)/1000); el.textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; return; }
+  const rest = Math.max(0, Math.ceil((Q.start + Q.limit - Date.now())/1000));
+  el.textContent = `${Math.floor(rest/60)}:${String(rest%60).padStart(2,'0')}`;
+  el.classList.toggle('low', rest < 60);
+  if(rest <= 0){ toast('Zeit abgelaufen – Prüfung abgegeben.'); finishPruefung(); }
+}
+function finishPruefung(){
+  clearInterval(timerI);
+  for(const it of Q.items){
+    const q = IDX.fragen[it.id];
+    if(complete(q, it.a)){ it.ok = grade(q, it.a); record(it.id, it.ok); }
+    else { it.ok = false; it.unbeantwortet = true; }
+    it.rev = true;
+  }
+  Q.ende = Date.now(); Q.done = true; save(); render(); window.scrollTo(0,0);
+}
+function finishLernen(){ Q.done = true; Q.ende = Date.now(); render(); window.scrollTo(0,0); }
+
+VIEWS.ergebnis = () => {
+  const P = Q.mode === 'pruefung';
+  // bei Wiederholen: pro Frage nur das letzte Ergebnis zählen
+  const items = Q.items.filter(i => i.rev);
+  const okN = items.filter(i => i.ok).length, n = P ? Q.items.length : items.length;
+  const pct = n ? Math.round(okN / n * 100) : 0;
+  let h = topbar(Q.title, {backAct:'quitDone'});
+  h += `<div class="card" style="text-align:center"><div class="mute">${P ? 'Prüfungsergebnis' : 'Runde beendet'}</div>
+    <div class="big">${okN} / ${n}</div><div class="mute">${pct} % richtig</div>`;
+  if(P){
+    const best = pct >= Q.grenze, dauer = Math.round((Q.ende - Q.start)/1000);
+    h += `<div style="margin-top:8px;font-weight:700;font-size:18px" class="${best ? 'ok-c' : 'bad-c'}">${best ? 'Bestanden' : 'Nicht bestanden'}</div>
+      <div class="mute small">Grenze ${Q.grenze} % · Dauer ${Math.floor(dauer/60)}:${String(dauer%60).padStart(2,'0')} min</div>`;
+  }
+  h += `</div>`;
+  if(P){
+    const F = IDX.faecher[Q.fach], perK = {};
+    for(const it of Q.items){ const k = IDX.meta[it.id].kat; (perK[k] = perK[k] || [0,0]); perK[k][1]++; if(it.ok) perK[k][0]++; }
+    h += `<h3>Nach Kategorien</h3><div class="card">${Object.entries(perK).map(([k, [o, t]]) => { const K = F && F.kats.find(x => x.id === k);
+      return `<div class="row" style="padding:4px 0"><span class="grow">${esc(K ? K.titel : k)}</span><b>${o}/${t}</b></div>`; }).join('')}</div>`;
+  }
+  const falsch = items.filter(i => !i.ok);
+  h += `<div class="row" style="margin:10px 0">${falsch.length ? `<button class="btn grow" data-act="falscheNochmal">Falsche nochmal (${falsch.length})</button>` : ''}<button class="btn sec grow" data-act="quitDone">Zurück zum Fach</button></div>`;
+  h += `<h3>Fragen</h3><div class="card reslist">${items.map((it, n) => `<div class="it" data-act="review" data-n="${Q.items.indexOf(it)}"><span class="${it.ok ? 'ok-c' : 'bad-c'}">${it.ok ? '✓' : '✗'}</span><span class="t">${esc(IDX.fragen[it.id].frage)}</span><span class="mute">›</span></div>`).join('')}</div>`;
+  app.innerHTML = h;
+};
+
+/* ---------- Prüfung einrichten ---------- */
+function pruefSetup(){
+  const F = IDX.faecher[V.k], c = S.pruef;
+  modal(`<h2>Prüfungssimulation</h2>
+    <p class="mute small">Zufällige Fragen, gleichmäßig über die Unterkategorien verteilt. Lösungen gibt es erst am Ende.</p>
+    <div class="row"><div class="field grow"><label>Anzahl Fragen (max. ${F.ids.length})</label><input id="pA" type="number" min="1" max="${F.ids.length}" value="${Math.min(c.anzahl, F.ids.length)}"></div>
+    <div class="field grow"><label>Zeit in Minuten (0 = ohne)</label><input id="pM" type="number" min="0" value="${c.minuten}"></div>
+    <div class="field grow"><label>Bestanden ab %</label><input id="pG" type="number" min="0" max="100" value="${c.grenze}"></div></div>
+    <div class="field"><label>Kategorien</label>${F.kats.map(K => `<label class="chk"><input type="checkbox" class="pK" value="${esc(K.id)}" checked> ${esc(K.titel)} <span class="mute small">(${katIds(K).length})</span></label>`).join('')}</div>
+    <div class="row end"><button class="btn ghost" data-act="closeModal">Abbrechen</button><button class="btn" data-act="pruefStart">Starten</button></div>`);
+}
+function pruefStart(){
+  const F = IDX.faecher[V.k];
+  const kats = [...document.querySelectorAll('.pK:checked')].map(x => x.value);
+  const n = Math.max(1, parseInt($('#pA').value) || 20), min = Math.max(0, parseFloat($('#pM').value) || 0), g = Math.min(100, Math.max(0, parseFloat($('#pG').value) || 0));
+  S.pruef = {anzahl:n, minuten:min, grenze:g}; save();
+  const buckets = F.kats.filter(K => kats.includes(K.id)).flatMap(K => K.uks).map(U => shuffle(U.ids)).filter(b => b.length);
+  const pick = []; let bs = shuffle(buckets);
+  while(pick.length < n && bs.some(b => b.length)){ for(const b of bs){ if(b.length && pick.length < n) pick.push(b.shift()); } }
+  closeModal();
+  if(!pick.length){ toast('Keine Kategorie gewählt.'); return; }
+  startQuiz('pruefung', shuffle(pick), 'Prüfung · ' + F.name, {limit: min * 60000, grenze: g});
+}
+
+/* ---------- Meldungen ---------- */
+VIEWS.meld = () => {
+  const M = S.meld;
+  let h = topbar('Gemeldete Fragen', {right:''});
+  if(!M.length){ app.innerHTML = h + `<div class="empty">Keine Fragen gemeldet.<br><span class="small">Tippe beim Lernen auf „⚑ Frage melden“, wenn dir eine Frage fehlerhaft vorkommt.</span></div>`; return; }
+  const text = meldText();
+  h += `<div class="card"><p class="mute small" style="margin-top:0">Kopiere die Liste und schick sie mir im Chat. Ich prüfe die Fragen am Material und liefere ein korrigiertes Paket mit höherer Version.</p>
+    <textarea id="meldTxt" readonly>${esc(text)}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" data-act="copy" data-src="meldTxt">Kopieren</button>${navigator.share ? `<button class="btn sec" data-act="shareTxt" data-src="meldTxt">Teilen</button>` : ''}<span class="grow"></span><button class="btn ghost" data-act="meldClear">Alle löschen</button></div></div>`;
+  h += M.map((m, i) => { const q = IDX.fragen[m.id];
+    return `<div class="card"><div class="row"><b class="grow">${esc(m.id)}</b><button class="btn ghost sm" data-act="melden" data-id="${esc(m.id)}">Bearbeiten</button><button class="btn ghost sm" data-act="meldDel" data-i="${i}">✕</button></div>
+      <div class="mute small">${q ? esc(q.frage) : '(Frage nicht mehr im Paket)'}</div>${m.notiz ? `<div style="margin-top:6px">„${esc(m.notiz)}“</div>` : ''}</div>`; }).join('');
+  app.innerHTML = h;
+};
+function meldText(){
+  const by = {};
+  for(const m of S.meld){ const k = `${m.paket || '?'} (Version ${m.version ?? '?'})`; (by[k] = by[k] || []).push(m); }
+  return 'Fehlerhafte Fragen – bitte am Material prüfen:\n' + Object.entries(by).map(([k, l]) => `\nPaket ${k}:\n` + l.map(m => `- ${m.id}${m.notiz ? ': ' + m.notiz.replace(/\s+/g, ' ') : ''}`).join('\n')).join('\n');
+}
+function melden(id){
+  const m = S.meld.find(x => x.id === id);
+  modal(`<h2>Frage melden</h2><div class="mute small">${esc(id)}</div>
+    <div class="field"><label>Was stimmt nicht? (optional)</label><textarea id="mNotiz" style="font-family:inherit;font-size:15px" placeholder="z. B. Antwort B ist laut Folie 12 auch richtig">${esc(m ? m.notiz : '')}</textarea></div>
+    <div class="row end">${m ? `<button class="btn ghost" data-act="meldRemove" data-id="${esc(id)}">Meldung entfernen</button>` : ''}<span class="grow"></span><button class="btn ghost" data-act="closeModal">Abbrechen</button><button class="btn" data-act="meldSave" data-id="${esc(id)}">Speichern</button></div>`);
+  setTimeout(() => { const t = $('#mNotiz'); t && t.focus(); }, 50);
+}
+
+/* ---------- Daten: Export / Import ---------- */
+VIEWS.daten = () => {
+  const nP = Object.keys(S.pakete).length, nF = Object.keys(S.fp).length;
+  app.innerHTML = topbar('Daten & Sicherung', {right:''}) + `
+  <div class="card"><h2>Fortschritt exportieren</h2>
+    <p class="mute small">Sichert deinen Lernstand (${nF} beantwortete Fragen) und deine Meldungen. Damit kannst du auf ein anderes Gerät umziehen oder eine Sicherung behalten.</p>
+    <label class="chk"><input type="checkbox" id="mitPaketen" data-act="exportRefresh"> Wissenspakete mitsichern (${nP})</label>
+    <textarea id="expTxt" readonly></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" data-act="dl">Als Datei speichern</button><button class="btn sec" data-act="copy" data-src="expTxt">Kopieren</button>${navigator.share ? `<button class="btn sec" data-act="shareFile">Teilen</button>` : ''}</div>
+  </div>
+  <div class="card"><h2>Fortschritt importieren</h2>
+    <p class="mute small">Datei wählen oder Text einfügen. Beim Zusammenführen gewinnt pro Frage der neuere Stand.</p>
+    <span class="filebtn btn sec">Datei wählen<input type="file" accept=".json,application/json,text/plain" data-file="fortschritt"></span>
+    <div class="field"><textarea id="impTxt" placeholder="Export-Text hier einfügen"></textarea></div>
+    <label class="chk"><input type="checkbox" id="impReplace"> Vorhandenen Fortschritt ersetzen statt zusammenführen</label>
+    <button class="btn" data-act="impPaste">Importieren</button>
+    <div id="impMsg"></div>
+  </div>
+  <div class="card"><h2>Speicher</h2>
+    <p class="mute small">${storageOK ? 'Alles wird nur lokal in diesem Browser gespeichert.' : '⚠︎ Lokaler Speicher ist hier nicht verfügbar.'} Browser können lokale Daten löschen (z. B. beim Leeren des Verlaufs) – exportiere regelmäßig.</p>
+    <div class="row"><button class="btn ghost" data-act="resetFp">Fortschritt zurücksetzen</button><button class="btn ghost" data-act="resetAll">Alles löschen</button></div>
+  </div>`;
+  exportRefresh();
+};
+function exportObj(){
+  const mit = $('#mitPaketen') && $('#mitPaketen').checked;
+  const o = {typ: mit ? 'lernapp-backup' : 'lernapp-fortschritt', version:1, exportiert:new Date().toISOString(), fortschritt:S.fp, meldungen:S.meld};
+  if(mit) o.pakete = Object.values(S.pakete);
+  return o;
+}
+function exportRefresh(){ const t = $('#expTxt'); if(t) t.value = JSON.stringify(exportObj()); }
+function importFortschritt(o, replace){
+  if(!o || !(o.typ === 'lernapp-fortschritt' || o.typ === 'lernapp-backup') || typeof o.fortschritt !== 'object') throw new Error('Das ist keine Fortschritts-Sicherung dieser App.');
+  let nP = 0;
+  if(Array.isArray(o.pakete)) for(const p of o.pakete){ const r = normPaket(p); if(r.p){ S.pakete[r.p.paket.id] = r.p; nP++; } }
+  if(replace){ S.fp = {}; S.meld = []; }
+  let nF = 0;
+  for(const [id, p] of Object.entries(o.fortschritt)){ const cur = S.fp[id]; if(!cur || (p.t || 0) > (cur.t || 0)){ S.fp[id] = p; nF++; } }
+  for(const m of (o.meldungen || [])){ if(!S.meld.some(x => x.id === m.id)) S.meld.push(m); }
+  save(); rebuild();
+  return `${nF} Fragenstände übernommen${nP ? `, ${nP} Pakete geladen` : ''}.`;
+}
+function doImport(text){
+  const box = $('#impMsg');
+  try{ const r = importFortschritt(JSON.parse(text), $('#impReplace').checked); box.innerHTML = `<div class="msg ok">${esc(r)}</div>`; }
+  catch(e){ box.innerHTML = `<div class="msg err">Import fehlgeschlagen: ${esc(e.message)}</div>`; }
+}
+function dateiname(){ const d = new Date(); return `lernapp-${$('#mitPaketen').checked ? 'backup' : 'fortschritt'}-${d.toISOString().slice(0,10)}.json`; }
+
+/* ---------- Modal ---------- */
+let askRes = null;
+function modal(h){ $('#mbox').innerHTML = h; $('#modal').classList.add('on'); }
+function closeModal(){ $('#modal').classList.remove('on'); $('#mbox').innerHTML = ''; if(askRes){ askRes(false); askRes = null; } }
+function ask(msg, yes='OK', danger=false){
+  return new Promise(res => {
+    modal(`<p style="margin-top:4px">${esc(msg)}</p><div class="row end"><button class="btn ghost" data-act="closeModal">Abbrechen</button><button class="btn ${danger ? 'danger' : ''}" data-act="askYes">${esc(yes)}</button></div>`);
+    askRes = res;
+  });
+}
+async function copyFrom(id){
+  const t = $('#' + id); if(!t) return;
+  try{ await navigator.clipboard.writeText(t.value); toast('Kopiert.'); }
+  catch(e){ t.focus(); t.select(); try{ document.execCommand('copy'); toast('Kopiert.'); }catch(_){ toast('Bitte Text markieren und manuell kopieren.'); } }
+}
+
+/* ============ Aktionen ============ */
+const ACT = {
+  back, go: d => go(d.v, d.k ? {k:d.k} : {}),
+  toggle: d => { OPEN.has(d.id) ? OPEN.delete(d.id) : OPEN.add(d.id); render(); },
+  lernen: d => { const ids = scopeIds(d).map((id, n) => [id, n]).sort((a, b) => RANK[st(a[0])] - RANK[st(b[0])] || a[1] - b[1]).map(x => x[0]); startQuiz('lernen', ids, scopeTitle(d)); },
+  wdh: d => { const ids = unsicher(scopeIds(d)); const g = ['rot','gelb','neu'].flatMap(k => shuffle(ids.filter(i => st(i) === k))); startQuiz('wdh', g, 'Wiederholen · ' + scopeTitle(d)); },
+  pruefSetup, pruefStart, closeModal,
+  askYes: () => { const r = askRes; askRes = null; closeModal(); r && r(true); },
+  opt: d => { const it = Q.items[Q.i], q = IDX.fragen[it.id], i = +d.i;
+    if(q.typ === 'mc') it.a.sel = [i]; else it.a.sel = it.a.sel.includes(i) ? it.a.sel.filter(x => x !== i) : [...it.a.sel, i];
+    render(); },
+  zuo: d => { const it = Q.items[Q.i], e = +d.e, c = +d.c; if(it.a.m[e] === c) delete it.a.m[e]; else it.a.m[e] = c; render(); },
+  mv: d => { const o = Q.items[Q.i].a.o, p = +d.p, t = p + (+d.d); [o[p], o[t]] = [o[t], o[p]]; render(); },
+  check: () => { const it = Q.items[Q.i], q = IDX.fragen[it.id]; if(!complete(q, it.a)) return;
+    it.ok = grade(q, it.a); it.rev = true; record(it.id, it.ok); save();
+    if(Q.mode === 'wdh' && !it.ok){ const later = Q.items.slice(Q.i + 1).some(x => x.id === it.id); if(!later){ Q.items.splice(Math.min(Q.items.length, Q.i + 4), 0, newItem(it.id)); } }
+    render(); const fb = document.querySelector('.fb'); fb && fb.scrollIntoView({behavior:'smooth', block:'nearest'}); },
+  next: () => { if(Q.i < Q.items.length - 1){ Q.i++; render(); window.scrollTo(0,0); } else finishLernen(); },
+  pnext: () => { Q.i++; render(); window.scrollTo(0,0); },
+  pprev: () => { Q.i--; render(); window.scrollTo(0,0); },
+  abgeben: async () => { const offen = Q.items.filter(it => !complete(IDX.fragen[it.id], it.a)).length;
+    if(await ask(offen ? `Noch ${offen} Frage(n) unbeantwortet. Trotzdem abgeben?` : 'Prüfung abgeben?', 'Abgeben')) finishPruefung(); },
+  quit: async () => { const P = Q.mode === 'pruefung';
+    if(Q.items.some(i => i.rev) || P){ if(!await ask(P ? 'Prüfung abbrechen? Deine Antworten werden verworfen.' : 'Runde beenden? Deine Antworten sind schon gespeichert.', P ? 'Abbrechen' : 'Beenden', P)) return; }
+    if(P){ Q = null; back(); } else if(Q.items.some(i => i.rev)) finishLernen(); else { Q = null; back(); } },
+  quitDone: () => { Q = null; back(); },
+  falscheNochmal: () => { const ids = [...new Set(Q.items.filter(i => i.rev && !i.ok).map(i => i.id))]; const t = Q.title; Q = null; V = STACK.pop() || V; startQuiz('wdh', shuffle(ids), t.startsWith('Wiederholen') ? t : 'Wiederholen · ' + t); },
+  review: d => { const it = Q.items[+d.n]; modal(cardHtml(it, false) + `<div class="row end"><button class="btn ghost sm" data-act="melden" data-id="${esc(it.id)}">⚑ Melden</button><button class="btn" data-act="closeModal">Schließen</button></div>`); },
+  melden: d => melden(d.id),
+  meldSave: d => { const n = ($('#mNotiz').value || '').trim(), m = IDX.meta[d.id] || {};
+    const ex = S.meld.find(x => x.id === d.id);
+    if(ex){ ex.notiz = n; ex.t = Date.now(); } else S.meld.push({id:d.id, notiz:n, paket:m.paket, version:m.version, t:Date.now()});
+    save(); closeModal(); toast('Gemeldet. Liste unter ⚑.'); if(V.name !== 'quiz' || !Q || !Q.done) render(); },
+  meldRemove: d => { S.meld = S.meld.filter(x => x.id !== d.id); save(); closeModal(); render(); },
+  meldDel: d => { S.meld.splice(+d.i, 1); save(); render(); },
+  meldClear: async () => { if(await ask('Alle Meldungen löschen?', 'Löschen', true)){ S.meld = []; save(); render(); } },
+  copy: d => copyFrom(d.src),
+  shareTxt: async d => { try{ await navigator.share({text: $('#' + d.src).value}); }catch(e){} },
+  shareFile: async () => { const text = JSON.stringify(exportObj());
+    try{ const f = new File([text], dateiname(), {type:'application/json'});
+      if(navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f]}); else await navigator.share({text}); }catch(e){} },
+  dl: async () => {
+    if(window.claude && window.claude.use){
+      try{ const dls = await window.claude.use('downloads');
+        if(dls){ await dls.save({filename: dateiname(), data: JSON.stringify(exportObj())}); return; } }
+      catch(e){ toast('Speichern abgebrochen – alternativ „Kopieren“ nutzen.'); return; }
+    }
+    try{ const b = new Blob([JSON.stringify(exportObj())], {type:'application/json'}), a = document.createElement('a');
+      a.href = URL.createObjectURL(b); a.download = dateiname(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast('Falls kein Download startet: „Kopieren“ nutzen.'); }catch(e){ toast('Download nicht möglich – bitte „Kopieren“ nutzen.'); } },
+  exportRefresh: () => setTimeout(exportRefresh, 0),
+  impPaste: () => { const t = $('#impTxt').value.trim(); if(t) doImport(t); else toast('Bitte erst Text einfügen oder Datei wählen.'); },
+  pastePaket: async () => { const t = $('#pasteJson').value.trim(); if(!t){ toast('Bitte erst JSON einfügen.'); return; } const r = await ladePaketText(t, 'Eingefügtes Paket'); zeigeLadeErgebnis(r.html, r.k); },
+  delPaket: async d => { if(await ask(`Paket „${d.id}“ entfernen? Dein Fortschritt bleibt gespeichert und ist wieder da, wenn du das Paket erneut lädst.`, 'Entfernen', true)){
+      delete S.pakete[d.id]; save(); rebuild(); IDX.faecher[V.k] ? render() : home(); } },
+  resetFp: async () => { if(await ask('Gesamten Lernfortschritt zurücksetzen? Pakete bleiben erhalten.', 'Zurücksetzen', true)){ S.fp = {}; save(); toast('Fortschritt zurückgesetzt.'); render(); } },
+  resetAll: async () => { if(await ask('Alles löschen – Pakete, Fortschritt und Meldungen?', 'Alles löschen', true)){ S = DEF(); save(); rebuild(); home(); } },
+};
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if(!t) return;
+  if(t.tagName === 'INPUT') { ACT[t.dataset.act] && ACT[t.dataset.act](t.dataset, t, e); return; }
+  if(t.disabled) return;
+  e.preventDefault();
+  const f = ACT[t.dataset.act]; f && f(t.dataset, t, e);
+});
+document.addEventListener('input', e => {
+  if(e.target.dataset.inp === 'zahl' && Q){ const it = Q.items[Q.i]; it.a.v = e.target.value; const b = $('#mainBtn'); if(b && b.dataset.act === 'check') b.disabled = !complete(IDX.fragen[it.id], it.a); }
+});
+document.addEventListener('change', async e => {
+  const t = e.target; if(!t.dataset.file || !t.files.length) return;
+  if(t.dataset.file === 'paket') await ladeDateien([...t.files]);
+  else doImport(await t.files[0].text());
+  t.value = '';
+});
+document.addEventListener('keydown', e => {
+  if($('#modal').classList.contains('on')){ if(e.key === 'Escape') closeModal(); return; }
+  if(V.name !== 'quiz' || !Q || Q.done || e.target.tagName === 'TEXTAREA') return;
+  if(e.key === 'Enter'){ const b = $('#mainBtn') || document.querySelector('[data-act=pnext]'); if(b && !b.disabled){ e.preventDefault(); b.click(); } }
+});
+$('#modal').addEventListener('click', e => { if(e.target.id === 'modal') closeModal(); });
+
+/* ============ Start ============ */
+load(); rebuild(); render();
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
+try{ if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); }catch(e){}
+</script>
+</body>
+</html>
