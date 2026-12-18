@@ -1,7 +1,7 @@
 // Lern-App Service Worker v2
 // - Speichert nur echte App-Dateien (keine Fehler- oder Sperrseiten des Hosters).
 // - Seitenaufrufe: erst Netz, aber nur wenn wirklich die App zurückkommt; sonst gespeicherte App.
-const C = 'lernapp-v2';
+const C = 'lernapp-v3';
 const F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const MARKER = 'lernapp.v1'; // steht nur in der echten index.html
 
