@@ -14,20 +14,20 @@
 :root{
   --bg:#f4f5f2;--card:#fff;--ink:#1c2321;--mute:#5f6b66;--line:#dfe3df;
   --pri:#14532d;--pri2:#1f7a45;--priInk:#fff;--soft:#e8f1eb;
-  --gruen:#2f9e57;--gelb:#e0a800;--rot:#d1373a;--neu:#b8c0bb;
+  --gruen:#2f9e57;--gelb:#e0a800;--rot:#d1373a;--neu:#b8c0bb;--blau:#2f6fb3;
   --okbg:#e6f5ea;--badbg:#fdeaea;--warnbg:#fff4d6;
   --r:14px;--sh:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);
 }
 :root[data-theme=dark]{
   --bg:#111614;--card:#1a211e;--ink:#e7ece9;--mute:#9aa8a1;--line:#2c3631;
   --pri:#3fae6a;--pri2:#56c47f;--priInk:#08130d;--soft:#1f2d25;
-  --neu:#4a5650;--okbg:#16301f;--badbg:#3a1a1b;--warnbg:#3a3014;
+  --neu:#4a5650;--blau:#5b9bd5;--okbg:#16301f;--badbg:#3a1a1b;--warnbg:#3a3014;
   --sh:none;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   --bg:#111614;--card:#1a211e;--ink:#e7ece9;--mute:#9aa8a1;--line:#2c3631;
   --pri:#3fae6a;--pri2:#56c47f;--priInk:#08130d;--soft:#1f2d25;
-  --neu:#4a5650;--okbg:#16301f;--badbg:#3a1a1b;--warnbg:#3a3014;
+  --neu:#4a5650;--blau:#5b9bd5;--okbg:#16301f;--badbg:#3a1a1b;--warnbg:#3a3014;
   --sh:none;
 }}
 *{box-sizing:border-box}
@@ -181,6 +181,7 @@ label.chk input{width:auto}
 .link{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .link:last-child{border-bottom:0}
 .link .lab{flex:1}
+mark{background:var(--warnbg);color:inherit;border-radius:3px;padding:0 1px}
 /* Modal + Toast */
 #modal{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}
 #modal.on{display:flex}
@@ -199,8 +200,8 @@ label.chk input{width:auto}
 'use strict';
 /* ============ Speicher ============ */
 const KEY = 'lernapp.v1';
-const EINST_DEF = () => ({theme:'auto', schrift:1, tagesziel:20, runde:0, sicherAb:2, autoWeiter:false});
-const DEF = () => ({pakete:{}, fp:{}, meld:[], pruef:{anzahl:20, minuten:30, grenze:50}, einst:EINST_DEF(), log:{}, pruefLog:[]});
+const EINST_DEF = () => ({theme:'auto', schrift:1, tagesziel:20, runde:0, sicherAb:2, autoWeiter:false, zeitplan:true, zielAuto:true, sicherungTage:7});
+const DEF = () => ({pakete:{}, fp:{}, meld:[], pruef:{anzahl:20, minuten:30, grenze:50}, einst:EINST_DEF(), log:{}, pruefLog:[], termine:{}, letzteSicherung:0});
 let S = DEF();
 let storageOK = true;
 function load(){
@@ -284,8 +285,13 @@ const katIds = K => K.uks.flatMap(u => u.ids);
 
 /* ============ Status ============ */
 // neu = nie beantwortet, rot = zuletzt falsch, gelb = zuletzt richtig, gruen = 2x richtig in Folge (sicher)
-const ST = {gruen:{l:'sicher', c:'var(--gruen)'}, gelb:{l:'1× richtig', c:'var(--gelb)'}, rot:{l:'falsch', c:'var(--rot)'}, neu:{l:'neu', c:'var(--neu)'}};
-function st(id){ const p = S.fp[id]; if(!p) return 'neu'; if(p.s >= (S.einst.sicherAb || 2)) return 'gruen'; return p.l ? 'gelb' : 'rot'; }
+// faellig = sicher, aber laut Zeitplan wieder dran (3 → 7 → 21 → 60 Tage)
+const ST = {gruen:{l:'sicher', c:'var(--gruen)'}, faellig:{l:'fällig', c:'var(--blau)'}, gelb:{l:'1× richtig', c:'var(--gelb)'}, rot:{l:'falsch', c:'var(--rot)'}, neu:{l:'neu', c:'var(--neu)'}};
+const INTERVALLE = [3, 7, 21, 60], TAG = 864e5;
+const faelligAm = p => p.due || ((p.t || 0) + INTERVALLE[0] * TAG);
+function st(id){ const p = S.fp[id]; if(!p) return 'neu';
+  if(p.s >= (S.einst.sicherAb || 2)) return (S.einst.zeitplan && faelligAm(p) <= Date.now()) ? 'faellig' : 'gruen';
+  return p.l ? 'gelb' : 'rot'; }
 /* Lern-Tagebuch: pro Kalendertag Anzahl, richtig, Lernzeit (s), pro Fach */
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function logAnswer(id, ok, sec){
@@ -296,23 +302,26 @@ function logAnswer(id, ok, sec){
 }
 function record(id, ok, sec){
   logAnswer(id, ok, sec);
-  const p = S.fp[id] || {s:0, r:0, f:0};
+  const p = S.fp[id] || {s:0, r:0, f:0}, war = st(id), now = Date.now(), sa = S.einst.sicherAb || 2;
   p.s = ok ? (p.s||0) + 1 : 0; p.l = ok ? 1 : 0;
   if(ok) p.r = (p.r||0) + 1; else p.f = (p.f||0) + 1;
-  p.t = Date.now(); S.fp[id] = p;
+  if(!ok){ delete p.due; delete p.iv; }
+  else if(p.s === sa){ p.iv = 0; p.due = now + INTERVALLE[0] * TAG; }           // gerade sicher geworden
+  else if(p.s > sa && war === 'faellig'){ p.iv = Math.min(INTERVALLE.length - 1, (p.iv ?? 0) + 1); p.due = now + INTERVALLE[p.iv] * TAG; }
+  p.t = now; S.fp[id] = p;
 }
-function counts(ids){ const c = {gruen:0, gelb:0, rot:0, neu:0}; ids.forEach(i => c[st(i)]++); return c; }
+function counts(ids){ const c = {gruen:0, faellig:0, gelb:0, rot:0, neu:0}; ids.forEach(i => c[st(i)]++); return c; }
 function pbar(ids, legend=true){
   const c = counts(ids), n = ids.length || 1;
-  const seg = ['gruen','gelb','rot'].map(k => c[k] ? `<i style="width:${c[k]/n*100}%;background:${ST[k].c}"></i>` : '').join('');
-  const lg = legend ? `<div class="legend">${['gruen','gelb','rot','neu'].map(k => `<span style="--c:${ST[k].c}">${c[k]} ${ST[k].l}</span>`).join('')}</div>` : '';
+  const seg = ['gruen','faellig','gelb','rot'].map(k => c[k] ? `<i style="width:${c[k]/n*100}%;background:${ST[k].c}"></i>` : '').join('');
+  const lg = legend ? `<div class="legend">${['gruen','faellig','gelb','rot','neu'].filter(k => k !== 'faellig' || c[k]).map(k => `<span style="--c:${ST[k].c}">${c[k]} ${ST[k].l}</span>`).join('')}</div>` : '';
   return `<div class="pbar">${seg}</div>${lg}`;
 }
 const unsicher = ids => ids.filter(i => st(i) !== 'gruen');
 
 /* ============ Navigation ============ */
 let V = {name:'home'}; const STACK = [];
-const TAB_OF = {home:'home', fach:'home', laden:'home', quiz:null, statistik:'statistik', einst:'einst', daten:'einst', meld:'einst'};
+const TAB_OF = {home:'home', fach:'home', laden:'home', suche:'home', quiz:null, statistik:'statistik', einst:'einst', daten:'einst', meld:'einst'};
 const TABS = [
   ['home', 'Lernen', '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/>'],
   ['statistik', 'Statistik', '<path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/>'],
@@ -349,13 +358,16 @@ VIEWS.home = () => {
   if(!F.length){
     h += `<div class="empty"><div style="font-size:42px">📚</div><p>Noch kein Wissenspaket geladen.</p><button class="btn" data-act="go" data-v="laden">Wissenspaket laden</button></div>`;
   } else {
+    h += sicherungBanner();
     h += heuteCard();
+    h += `<button class="btn sec wide" data-act="go" data-v="suche" style="text-align:left;font-weight:500;color:var(--mute);margin-top:2px">🔍  Fragen suchen …</button>`;
     h += `<h3>Fächer</h3>`;
     for(const f of F){
       const c = counts(f.ids);
       h += `<div class="card tap" data-act="go" data-v="fach" data-k="${esc(f.kuerzel)}">
         <div class="row"><h2 class="grow">${esc(f.name)}</h2><span class="mute">${Math.round(c.gruen/(f.ids.length||1)*100)} %</span></div>
         <div class="mute small">${f.ids.length} Fragen · ${f.kats.length} Kategorien · ${f.pakete.length} Paket${f.pakete.length>1?'e':''}</div>
+        ${(t => t ? `<div class="small" style="margin-top:4px"><span class="tag warn">${terminText(t)}</span> <span class="mute">${t.need ? `heute ${t.proTag} Fragen empfohlen` : 'alles sicher'}</span></div>` : '')(terminInfo(f))}
         ${pbar(f.ids)}
       </div>`;
     }
@@ -373,6 +385,7 @@ VIEWS.fach = () => {
       <button class="btn grow" data-act="wdh" data-scope="fach" ${un.length?'':'disabled'}>Wiederholen (${un.length})</button>
       <button class="btn sec grow" data-act="pruefSetup">Prüfung</button>
     </div></div>`;
+  h += schwachCard(F) + terminCard(F);
   h += `<h3>Kategorien</h3>`;
   for(const K of F.kats){
     const ids = katIds(K), u = unsicher(ids), open = OPEN.has(K.id);
@@ -407,7 +420,7 @@ const OPEN = new Set();
 
 /* ---------- Paket laden ---------- */
 VIEWS.laden = () => {
-  app.innerHTML = topbar('Wissenspaket laden') + `
+  app.innerHTML = topbar('Wissenspaket laden') + claudeCard() + `
   <div class="card">
     <p class="mute" style="margin-top:0">Wähle eine oder mehrere JSON-Dateien. Ein Paket mit gleicher ID ersetzt das alte – dein Fortschritt bleibt erhalten, solange die Frage-IDs gleich sind.</p>
     <span class="filebtn btn">Datei(en) wählen<input type="file" accept=".json,application/json,text/plain" multiple data-file="paket"></span>
@@ -558,7 +571,7 @@ function startQuiz(mode, ids, title, extra={}){
   Q = Object.assign({mode, title, fach:V.k, i:0, items:ids.map(newItem), start:Date.now()}, extra);
   go('quiz');
 }
-const RANK = {rot:0, neu:1, gelb:2, gruen:3};
+const RANK = {rot:0, faellig:1, neu:2, gelb:3, gruen:4};
 const runde = ids => S.einst.runde > 0 ? ids.slice(0, S.einst.runde) : ids;
 function scopeIds(d){
   const F = IDX.faecher[V.k];
@@ -787,9 +800,9 @@ VIEWS.daten = () => {
   </div>`;
   exportRefresh();
 };
-function exportObj(){
-  const mit = $('#mitPaketen') && $('#mitPaketen').checked;
-  const o = {typ: mit ? 'lernapp-backup' : 'lernapp-fortschritt', version:1, exportiert:new Date().toISOString(), fortschritt:S.fp, meldungen:S.meld, statistik:{log:S.log, pruefungen:S.pruefLog}, einstellungen:S.einst};
+function exportObj(voll){
+  const mit = voll === true || ($('#mitPaketen') && $('#mitPaketen').checked);
+  const o = {typ: mit ? 'lernapp-backup' : 'lernapp-fortschritt', version:1, exportiert:new Date().toISOString(), fortschritt:S.fp, meldungen:S.meld, statistik:{log:S.log, pruefungen:S.pruefLog}, einstellungen:S.einst, termine:S.termine};
   if(mit) o.pakete = Object.values(S.pakete);
   return o;
 }
@@ -803,6 +816,7 @@ function importFortschritt(o, replace){
   for(const [d, v] of Object.entries(st_.log || {})){ if(!S.log[d] || (v.n || 0) > (S.log[d].n || 0)) S.log[d] = v; }
   for(const x of (st_.pruefungen || [])){ if(!S.pruefLog.some(y => y.t === x.t)) S.pruefLog.push(x); }
   S.pruefLog.sort((a, b) => a.t - b.t);
+  for(const [k, v] of Object.entries(o.termine || {})) if(!S.termine[k] || replace) S.termine[k] = v;
   if(o.einstellungen && replace){ S.einst = Object.assign(EINST_DEF(), o.einstellungen); applyEinst(); }
   let nF = 0;
   for(const [id, p] of Object.entries(o.fortschritt)){ const cur = S.fp[id]; if(!cur || (p.t || 0) > (cur.t || 0)){ S.fp[id] = p; nF++; } }
@@ -817,6 +831,155 @@ function doImport(text){
 }
 function dateiname(){ const d = new Date(); return `lernapp-${$('#mitPaketen').checked ? 'backup' : 'fortschritt'}-${d.toISOString().slice(0,10)}.json`; }
 
+/* ---------- Prüfungstermine ---------- */
+const tageBis = iso => { if(!iso) return null; const t = keyToDate(iso), h = new Date(); h.setHours(0,0,0,0); return Math.round((t - h) / TAG); };
+function bedarf(ids){ // wie viele richtige Antworten noch nötig, bis alles sicher ist
+  const sa = S.einst.sicherAb || 2;
+  return ids.reduce((a, id) => { const s = st(id), p = S.fp[id] || {}; return a + (s === 'gruen' ? 0 : s === 'faellig' ? 1 : s === 'gelb' ? Math.max(1, sa - (p.s || 0)) : sa); }, 0);
+}
+function terminInfo(F){
+  const iso = S.termine[F.kuerzel], d = tageBis(iso); if(d === null || d < 0) return null;
+  const need = bedarf(F.ids), lernTage = Math.max(1, d); // letzter Tag bleibt für den Feinschliff
+  return {iso, d, need, proTag: Math.ceil(need / lernTage)};
+}
+function zielHeute(){
+  const manuell = S.einst.tagesziel || 0;
+  if(!S.einst.zielAuto) return manuell;
+  const T = Object.values(IDX.faecher).map(terminInfo).filter(Boolean);
+  return T.length ? Math.max(manuell, T.reduce((a, t) => a + t.proTag, 0)) : manuell;
+}
+const terminText = t => t.d === 0 ? 'Prüfung heute' : t.d === 1 ? 'Prüfung morgen' : `Prüfung in ${t.d} Tagen`;
+function terminCard(F){
+  const t = terminInfo(F), iso = S.termine[F.kuerzel] || '';
+  return `<div class="card"><div class="row"><h2 class="grow">Prüfungstermin</h2>${t ? `<span class="tag warn">${terminText(t)}</span>` : ''}</div>
+    <div class="row" style="margin-top:6px"><input type="date" data-termin="${esc(F.kuerzel)}" value="${esc(iso)}" style="max-width:200px">${iso ? `<button class="btn ghost sm" data-act="terminDel" data-k="${esc(F.kuerzel)}">Entfernen</button>` : ''}</div>
+    <div class="mute small" style="margin-top:6px">${t ? (t.need ? `Bis alles sicher ist, brauchst du noch etwa ${t.need} richtige Antworten. Das sind <b>${t.proTag} Fragen pro Tag</b>.` : 'Alles sicher. Halte den Stand mit den fälligen Fragen.') : iso ? 'Der Termin liegt in der Vergangenheit.' : 'Trag den Termin ein, dann rechnet die App aus, wie viel du pro Tag schaffen solltest.'}</div></div>`;
+}
+
+/* ---------- Schwachstellen ---------- */
+function schwach(F, n = 3){
+  return Object.values(F.uk).map(U => {
+    let r = 0, f = 0; for(const id of U.ids){ const p = S.fp[id]; if(p){ r += p.r || 0; f += p.f || 0; } }
+    const offen = unsicher(U.ids).filter(i => st(i) !== 'neu');
+    return {U, r, f, q: r + f ? r / (r + f) : 1, offen};
+  }).filter(x => x.r + x.f > 0 && x.offen.length && x.q < 0.9).sort((a, b) => a.q - b.q || b.offen.length - a.offen.length).slice(0, n);
+}
+function schwachCard(F){
+  const W = schwach(F); if(!W.length) return '';
+  return `<div class="card"><h2>Schwachstellen</h2><div class="mute small">Themen mit der schlechtesten Trefferquote</div>
+    ${W.map(x => `<div class="minirow"><span class="grow">${esc(x.U.titel)}<div class="mute small">${x.offen.length} offene Frage${x.offen.length > 1 ? 'n' : ''}</div></span><b class="bad-c" style="font-weight:600">${Math.round(x.q * 100)} %</b></div>`).join('')}
+    <button class="btn wide" data-act="schwach" style="margin-top:8px">Schwachstellen trainieren</button></div>`;
+}
+
+/* ---------- Suche ---------- */
+const SUCH = {q:'', f:'alle', fach:'alle'};
+const norm = t => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function suchTreffer(){
+  const w = norm(SUCH.q).split(/\s+/).filter(Boolean);
+  return Object.keys(IDX.fragen).filter(id => {
+    const m = IDX.meta[id];
+    if(SUCH.fach !== 'alle' && m.fach !== SUCH.fach) return false;
+    if(SUCH.f !== 'alle'){ const s = st(id); if(SUCH.f === 'offen' ? s === 'gruen' : s !== SUCH.f) return false; }
+    if(!w.length) return true;
+    const q = IDX.fragen[id], U = IDX.faecher[m.fach].uk[m.uk];
+    const hay = norm([id, q.frage, ...(q.optionen || []), q.erklaerung, U && U.titel, ...((q.tabelle && q.tabelle.eintraege) || []).map(e => e.text)].join(' '));
+    return w.every(x => hay.includes(x));
+  });
+}
+function hl(t){ let h = esc(t); for(const x of SUCH.q.trim().split(/\s+/).filter(x => x.length > 1)){ h = h.replace(new RegExp('(' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'), '<mark>$1</mark>'); } return h; }
+VIEWS.suche = () => {
+  const F = Object.values(IDX.faecher);
+  let h = topbar('Fragen suchen');
+  h += `<div class="field" style="margin-top:4px"><input id="suchIn" type="search" placeholder="Begriff, z. B. Abschreibung" value="${esc(SUCH.q)}" autocomplete="off" enterkeyhint="search"></div>
+    <div class="chips" style="margin-bottom:6px">${[['alle','Alle'],['offen','Nicht sicher'],['rot','Falsch'],['faellig','Fällig'],['neu','Neu'],['gruen','Sicher']].map(([v, l]) => `<button class="chip ${SUCH.f === v ? 'sel' : ''}" data-act="suchF" data-v="${v}">${l}</button>`).join('')}</div>
+    ${F.length > 1 ? `<div class="chips">${[['alle', 'Alle Fächer'], ...F.map(f => [f.kuerzel, f.name])].map(([v, l]) => `<button class="chip ${SUCH.fach === v ? 'sel' : ''}" data-act="suchFach" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>` : ''}
+    <div id="suchRes"></div>`;
+  app.innerHTML = h;
+  suchListe();
+};
+function suchListe(){
+  const box = $('#suchRes'); if(!box) return;
+  const T = suchTreffer(), max = 100;
+  box.innerHTML = `<div class="row" style="margin:12px 0 4px"><span class="mute small grow">${T.length} Treffer${T.length > max ? ` · die ersten ${max}` : ''}</span>${T.length ? `<button class="btn sm" data-act="suchUeben">Diese üben (${Math.min(T.length, 50)})</button>` : ''}</div>
+    ${T.length ? `<div class="card reslist">${T.slice(0, max).map(id => { const q = IDX.fragen[id], m = IDX.meta[id], s = st(id), U = IDX.faecher[m.fach].uk[m.uk];
+      return `<div class="it" data-act="suchZeig" data-id="${esc(id)}"><span class="dot" style="--c:${ST[s].c}" title="${ST[s].l}"></span><span class="t" style="display:block">${hl(q.frage)}<br><span class="mute small">${esc(IDX.faecher[m.fach].name)} · ${esc(U ? U.titel : '')}</span></span><span class="mute">›</span></div>`; }).join('')}</div>`
+    : `<div class="empty">Keine Fragen gefunden.</div>`}`;
+}
+
+/* ---------- Sicherung ---------- */
+const SICH_NAME = 'lernapp-sicherung.json';
+const tageSeit = t => t ? Math.floor((Date.now() - t) / TAG) : null;
+function sicherungFaellig(){ const n = S.einst.sicherungTage || 0; if(!n || !Object.keys(S.pakete).length) return false; const d = tageSeit(S.letzteSicherung); return d === null || d >= n; }
+function sicherungBanner(){
+  if(!sicherungFaellig()) return '';
+  const d = tageSeit(S.letzteSicherung);
+  return `<div class="msg warn row"><span class="grow">${d === null ? 'Du hast noch keine Sicherung gemacht.' : `Letzte Sicherung vor ${d} Tagen.`}</span><button class="btn sm" data-act="sichern">Jetzt sichern</button></div>`;
+}
+async function sichern(){
+  const text = JSON.stringify(exportObj(true)), done = () => { S.letzteSicherung = Date.now(); save(); toast('Sicherung gespeichert.'); render(); };
+  // 1) Rechner (Chrome/Edge): Speichern-Dialog, gleiche Datei wählen = überschreiben
+  if(window.showSaveFilePicker){
+    try{ const h = await showSaveFilePicker({suggestedName:SICH_NAME, types:[{description:'Lern-App-Sicherung', accept:{'application/json':['.json']}}]});
+      const w = await h.createWritable(); await w.write(text); await w.close(); done(); return; }
+    catch(e){ if(e && e.name === 'AbortError') return; }
+  }
+  // 2) iPhone/iPad/Android: Teilen-Menü → „In Dateien sichern“
+  try{ const f = new File([text], SICH_NAME, {type:'application/json'});
+    if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); done(); return; } }
+  catch(e){ if(e && e.name === 'AbortError') return; }
+  // 3) Download
+  try{ const b = new Blob([text], {type:'application/json'}), a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = SICH_NAME; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); done(); }
+  catch(e){ toast('Sichern nicht möglich – unter „Daten & Sicherung“ kopieren.'); }
+}
+
+/* ---------- Neues Paket mit Claude ---------- */
+function claudeAuftrag(){
+  const P = Object.values(S.pakete).map(p => `- ${p.paket.id} · Fach „${p.paket.fach}“ (Kürzel ${p.paket.fach_kuerzel}) · Version ${p.paket.version} · Kategorie-IDs: ${(p.kategorien || []).map(k => k.id).join(', ')}`);
+  return `Erstelle mir aus den Unterlagen, die ich gleich hochlade, ein Wissenspaket (JSON) für meine Lern-App (Fahrschul-App-Prinzip: Fragen mit Status, Wiederholen, Prüfungssimulation).
+
+REGELN
+- Einzige Quelle ist mein hochgeladenes Material. Kein Allgemeinwissen. Ohne Material: frag mich danach.
+- Lücken im Material nicht selbst füllen, sondern im Abdeckungsbericht nennen.
+- Fachbegriffe, Schreibweisen, Formeln und Nummerierungen genau wie im Material. Widersprechen sich Quellen: frag mich, welche gilt.
+- Jede Frage ist ohne das Material verständlich: keine Verweise wie „laut Folie“, „im Beispiel oben“. Alle nötigen Zahlen und Angaben stehen in der Frage.
+- Die Erklärung sagt, warum die richtige Antwort stimmt und warum die falschen falsch sind. Keine Optionsnummern, die App mischt die Optionen.
+- Falsche Optionen sind plausibel (typische Denkfehler), laut Material aber eindeutig falsch.
+- Rechenaufgaben nennen alle Ausgangsdaten, den Rechenweg bei mehreren Möglichkeiten und eine Rundungsvorgabe.
+- Quellenangabe (Dokument, Seite/Folie) nur im Feld „quelle“.
+
+ABLAUF
+1. Lies alle Dateien vollständig, egal ob PDF, PowerPoint, Word oder Bild (auch Text, Tabellen und Formeln in Bildern und Folien).
+2. Zeig mir kurz die Lernziele pro Unterkapitel und kläre Fach-Name und Kürzel mit mir (bei einem Fach, das schon in meiner App ist, dasselbe Kürzel).
+3. Erstelle ZUERST eine interaktive Prüf-Vorschau als Artifact (noch kein JSON) mit allen Fragen, die du machen würdest, pro Lernziel mindestens 3, verteilt auf Stufe 1 (Verständnis), 2 (Anwendung), 3 (komplexer Fall). Die Vorschau zeigt jede Frage mit Typ und Optionen. Tippe ich eine Frage an, klappt auf: die richtige Antwort, der Beleg als wörtliches Zitat aus dem Material mit Dokument und Seite/Folie, wie man auf die Antwort kommt (bei Rechnungen der vollständige Rechenweg) und bei jeder falschen Option, warum sie laut Material falsch ist. Pro Frage kann ich „stimmt“ oder „Fehler“ mit Notiz markieren; ein Knopf kopiert meine Anmerkungen, damit ich sie dir schicken kann. Oben steht, was die doppelte Prüfung ergeben hat und welche Fragen du gestrichen hast.
+4. Prüf alles doppelt, bevor du mir die Vorschau zeigst: (a) Leite jede Antwort ein zweites Mal unabhängig aus dem Material her, ohne auf deine erste Lösung zu schauen, und vergleiche. (b) Rechne alle Zahlen mit Code nach. Was nicht eindeutig durch das Material belegt ist oder bei einer Prüfung abweicht, streichst du und nennst es mir. Es darf keine falsche Antwort im Paket landen.
+5. Warte auf mein OK zur Vorschau und arbeite meine Anmerkungen ein. Dann erst die JSON-Datei zum Herunterladen (Dateiname = paket.id + .json) und ein kurzer Abdeckungsbericht (Unterkapitel → Anzahl Fragen, Lücken im Material, gestrichene Fragen).
+
+FRAGENTYPEN
+mc (genau 1 richtig, 4 Optionen, keine „Alle genannten“), mc_multi (mehrere richtig), zahl (loesung.wert, toleranz absolut ±, einheit), zuordnung_tabelle (eintraege[].spalte = Index der Spalte, null = passt nicht, optional betrag und tabelle.einheit), reihenfolge (optionen in richtiger Reihenfolge).
+
+JSON-FORMAT (genau so, nur passende Felder je Typ)
+{"paket":{"id":"kz-name","fach":"…","fach_kuerzel":"kz","titel":"…","version":1,"quellen":["…"]},
+"kategorien":[{"id":"kz-name-k01","titel":"…","unterkategorien":[{"id":"kz-name-k01-1","titel":"…","lernziele":["…"]}]}],
+"fragen":[{"id":"kz-name-k01-1-001","unterkategorie":"kz-name-k01-1","typ":"mc","stufe":1,"frage":"…","optionen":["…","…","…","…"],"richtig":[0],"loesung":{"wert":0,"toleranz":0.01,"einheit":"€"},"tabelle":{"spalten":["Soll","Haben"],"einheit":"€","eintraege":[{"spalte":0,"text":"…","betrag":0}]},"erklaerung":"…","quelle":{"dokument":"…","seite":"…"},"herkunft":"unterlagen"}]}
+Jede ID beginnt mit dem Fach-Kürzel. IDs nie ändern, wenn du ein Paket später korrigierst (dann nur version erhöhen).
+
+SCHON IN MEINER APP (neue paket.id und Kategorie-IDs dürfen nicht kollidieren)
+${P.length ? P.join('\n') : '- noch keine Pakete'}
+
+ZUM SCHLUSS sag mir in einem Satz, wie das Paket in die App kommt: Datei speichern, dann in der Lern-App „Lernen → + Wissenspaket laden → Datei wählen“ (oder den JSON-Text dort einfügen).
+
+Hier sind meine Unterlagen:`;
+}
+const claudeUrl = () => 'https://claude.ai/new?q=' + encodeURIComponent(claudeAuftrag());
+function claudeCard(){
+  return `<div class="card"><h2>Neues Paket mit Claude erstellen</h2>
+    <ol class="mute small" style="margin:6px 0 10px 18px;padding:0">
+      <li>Tippe auf „Claude öffnen“. Der Auftrag steht schon im Eingabefeld und liegt zusätzlich in der Zwischenablage.</li>
+      <li>Lade deine Unterlagen hoch (PDF, PowerPoint, Word oder Fotos) und schick die Nachricht ab. Claude zeigt dir zuerst eine Prüf-Vorschau mit Beleg zu jeder Antwort.</li>
+      <li>Speichere die JSON-Datei, die Claude liefert, und lade sie hier mit „Datei wählen“.</li></ol>
+    <div class="row"><a class="btn claudeLink" href="${esc(claudeUrl())}" target="_blank" rel="noopener" style="text-decoration:none">Claude öffnen</a><button class="btn sec" data-act="claudeZeig">Auftrag ansehen</button></div></div>`;
+}
 /* ---------- Statistik ---------- */
 const STAT = {range:7, sel:null};
 const WT = ['So','Mo','Di','Mi','Do','Fr','Sa'];
@@ -833,7 +996,7 @@ const fmtDauer = sec => { const m = Math.round(sec / 60); return m < 60 ? `${m} 
 const fmtTag = k => { const d = keyToDate(k); return `${WT[d.getDay()]}, ${d.getDate()}.${d.getMonth()+1}.`; };
 
 function heuteCard(){
-  const T = dayOf(dayKey()), ziel = S.einst.tagesziel || 0, sr = streak();
+  const T = dayOf(dayKey()), ziel = zielHeute(), sr = streak();
   const pct = ziel ? Math.min(100, T.n / ziel * 100) : 0;
   return `<div class="card tap" data-act="tab" data-v="statistik">
     <div class="row"><b class="grow">Heute</b><span class="mute small">${sr ? `🔥 ${sr} Tag${sr > 1 ? 'e' : ''} in Folge` : 'Starte deine Serie'}</span></div>
@@ -845,7 +1008,7 @@ function heuteCard(){
 
 function barChart(keys){
   const W = 340, H = 150, padL = 26, padR = 36, padT = 10, padB = 22;
-  const ziel = S.einst.tagesziel || 0;
+  const ziel = zielHeute();
   const maxN = Math.max(ziel, ...keys.map(k => dayOf(k).n), 5);
   const step = maxN <= 10 ? 5 : maxN <= 40 ? 10 : maxN <= 100 ? 25 : Math.ceil(maxN / 4 / 50) * 50;
   const top = Math.ceil(maxN / step) * step;
@@ -892,7 +1055,7 @@ function heatmap(){
 }
 
 VIEWS.statistik = () => {
-  const keys = lastDays(STAT.range), ziel = S.einst.tagesziel || 0;
+  const keys = lastDays(STAT.range), ziel = zielHeute();
   const T = dayOf(dayKey()), sr = streak();
   const sum = keys.reduce((a, k) => { const D = dayOf(k); a.n += D.n; a.r += D.r; a.sec += D.sec || 0; if(D.n) a.tage++; if(ziel && D.n >= ziel) a.ziel++; return a; }, {n:0, r:0, sec:0, tage:0, ziel:0});
   let h = topbar('Statistik', {noBack:true});
@@ -942,9 +1105,11 @@ VIEWS.einst = () => {
   let h = topbar('Einstellungen', {noBack:true, right:''});
   h += `<h3>Lernen</h3><div class="card" style="padding-top:2px;padding-bottom:2px">
     <div class="set"><div class="lab">Tagesziel<small>Fragen pro Tag (0 = kein Ziel)</small></div>${num('tagesziel', E.tagesziel, 0, 500)}</div>
+    <div class="set"><div class="lab">Tagesziel an Prüfungstermine anpassen<small>erhöht das Ziel, wenn ein Termin naht${E.zielAuto && zielHeute() !== E.tagesziel ? ` · heute: ${zielHeute()}` : ''}</small></div>${sw('zielAuto')}</div>
     <div class="set" style="flex-wrap:wrap"><div class="lab">Fragen pro Runde<small>beim Lernen und Wiederholen</small></div>${seg('runde', [[0, 'Alle'], [10, '10'], [20, '20'], [50, '50']])}</div>
     <div class="set" style="flex-wrap:wrap"><div class="lab">„Sicher“ ab<small>so oft in Folge richtig</small></div>${seg('sicherAb', [[2, '2×'], [3, '3×']])}</div>
     <div class="set"><div class="lab">Automatisch weiter<small>nach einer richtigen Antwort</small></div>${sw('autoWeiter')}</div>
+    <div class="set"><div class="lab">Wiederholung nach Zeitplan<small>sichere Fragen kommen nach 3, 7, 21 und 60 Tagen wieder dran</small></div>${sw('zeitplan')}</div>
   </div>`;
   h += `<h3>Prüfungssimulation (Standard)</h3><div class="card" style="padding-top:2px;padding-bottom:2px">
     <div class="set"><div class="lab">Anzahl Fragen</div>${num('pruef.anzahl', P.anzahl, 1, 500)}</div>
@@ -955,6 +1120,11 @@ VIEWS.einst = () => {
     <div class="set" style="flex-wrap:wrap"><div class="lab">Design</div>${seg('theme', [['auto', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']])}</div>
     <div class="set" style="flex-wrap:wrap"><div class="lab">Schriftgröße</div>${seg('schrift', [[1, 'Normal'], [1.12, 'Groß'], [1.25, 'Sehr groß']])}</div>
   </div>`;
+  const ls = S.letzteSicherung ? new Date(S.letzteSicherung) : null;
+  h += `<h3>Sicherung</h3><div class="card" style="padding-top:2px">
+    <div class="set" style="flex-wrap:wrap"><div class="lab">Erinnerung<small>${ls ? `letzte Sicherung: ${fmtTag(dayKey(ls))}` : 'noch keine Sicherung'}</small></div>${seg('sicherungTage', [[0, 'Aus'], [7, 'Wöchentlich'], [14, '2 Wochen']])}</div>
+    <p class="mute small">Speichert alles (Pakete, Lernstand, Statistik, Einstellungen) in <b>${SICH_NAME}</b>. Speicher sie immer im selben Ordner und wähle „Ersetzen“, dann bleibt es bei einer Datei.</p>
+    <button class="btn wide" data-act="sichern">Jetzt sichern</button></div>`;
   h += `<h3>Daten</h3><div class="card" style="padding-top:0;padding-bottom:0">
     <div class="link" data-act="go" data-v="daten"><span class="lab">Daten &amp; Sicherung<div class="mute small">Export, Import, Umzug auf ein anderes Gerät</div></span><span class="mute">›</span></div>
     <div class="link" data-act="go" data-v="meld"><span class="lab">Gemeldete Fragen${nM ? ` <span class="tag warn">${nM}</span>` : ''}</span><span class="mute">›</span></div>
@@ -985,8 +1155,20 @@ const ACT = {
   back, go: d => go(d.v, d.k ? {k:d.k} : {}),
   toggle: d => { OPEN.has(d.id) ? OPEN.delete(d.id) : OPEN.add(d.id); render(); },
   lernen: d => { const ids = scopeIds(d).map((id, n) => [id, n]).sort((a, b) => RANK[st(a[0])] - RANK[st(b[0])] || a[1] - b[1]).map(x => x[0]); startQuiz('lernen', runde(ids), scopeTitle(d)); },
-  wdh: d => { const ids = unsicher(scopeIds(d)); const g = ['rot','gelb','neu'].flatMap(k => shuffle(ids.filter(i => st(i) === k))); startQuiz('wdh', runde(g), 'Wiederholen · ' + scopeTitle(d)); },
+  wdh: d => { const ids = unsicher(scopeIds(d)); const g = ['rot','faellig','gelb','neu'].flatMap(k => shuffle(ids.filter(i => st(i) === k))); startQuiz('wdh', runde(g), 'Wiederholen · ' + scopeTitle(d)); },
   tab: d => tab(d.v),
+  claudeZeig: () => modal(`<h2>Auftrag für Claude</h2><p class="mute small">Funktioniert mit jedem Claude-Abo, auch kostenlos. Falls das Eingabefeld leer bleibt: einfach einfügen.</p><textarea id="claudeTxt" readonly style="min-height:260px">${esc(claudeAuftrag())}</textarea>
+    <div class="row end" style="margin-top:8px"><button class="btn sec" data-act="copy" data-src="claudeTxt">Kopieren</button><button class="btn" data-act="closeModal">Schließen</button></div>`),
+  schwach: () => { const F = IDX.faecher[V.k], W = schwach(F); const ids = W.flatMap(x => x.offen.sort((a, b) => RANK[st(a)] - RANK[st(b)]));
+    startQuiz('wdh', ids.slice(0, S.einst.runde || 30), 'Schwachstellen · ' + F.name); },
+  terminDel: d => { delete S.termine[d.k]; save(); render(); },
+  suchF: d => { SUCH.f = d.v; render(); },
+  suchFach: d => { SUCH.fach = d.v; render(); },
+  suchZeig: d => { const it = newItem(d.id); it.rev = true; it.ok = true;
+    modal(cardHtml(it, false).replace(/<div class="fbh">[^<]*<\/div>/, '') + `<div class="row end"><button class="btn ghost sm" data-act="melden" data-id="${esc(d.id)}">⚑ Melden</button><button class="btn sec" data-act="closeModal">Schließen</button><button class="btn" data-act="suchEine" data-id="${esc(d.id)}">Üben</button></div>`); },
+  suchEine: d => { closeModal(); V.k = IDX.meta[d.id].fach; startQuiz('lernen', [d.id], 'Suche'); },
+  suchUeben: () => { const T = suchTreffer().slice(0, 50); if(!T.length) return; V.k = IDX.meta[T[0]].fach; startQuiz('lernen', T, 'Suche: ' + (SUCH.q || 'Auswahl')); },
+  sichern,
   stRange: d => { STAT.range = +d.v; STAT.sel = null; render(); },
   stSel: d => { STAT.sel = STAT.sel === d.k ? null : d.k; render(); },
   set: d => { let v = d.v; if(v === 'true') v = true; else if(v === 'false') v = false; else if(!isNaN(+v)) v = +v;
@@ -1046,6 +1228,7 @@ const ACT = {
   resetAll: async () => { if(await ask('Alles löschen – Pakete, Fortschritt, Statistik, Einstellungen und Meldungen?', 'Alles löschen', true)){ S = DEF(); save(); applyEinst(); rebuild(); home(); } },
 };
 document.addEventListener('click', e => {
+  if(e.target.closest('a.claudeLink')){ try{ navigator.clipboard.writeText(claudeAuftrag()).then(() => toast('Auftrag kopiert – Claude öffnet sich.'), () => {}); }catch(_){} return; }
   const t = e.target.closest('[data-act]'); if(!t) return;
   if(t.tagName === 'INPUT') { ACT[t.dataset.act] && ACT[t.dataset.act](t.dataset, t, e); return; }
   if(t.disabled) return;
@@ -1053,10 +1236,12 @@ document.addEventListener('click', e => {
   const f = ACT[t.dataset.act]; f && f(t.dataset, t, e);
 });
 document.addEventListener('input', e => {
+  if(e.target.id === 'suchIn'){ SUCH.q = e.target.value; suchListe(); return; }
   if(e.target.dataset.inp === 'zahl' && Q){ const it = Q.items[Q.i]; it.a.v = e.target.value; const b = $('#mainBtn'); if(b && b.dataset.act === 'check') b.disabled = !complete(IDX.fragen[it.id], it.a); }
 });
 document.addEventListener('change', async e => {
   const t = e.target;
+  if(t.dataset.termin !== undefined){ if(t.value) S.termine[t.dataset.termin] = t.value; else delete S.termine[t.dataset.termin]; save(); render(); return; }
   if(t.dataset.einst){ const v = parseFloat(t.value), [lo, hi] = [+t.min || 0, +t.max || 1e9];
     if(isFinite(v)){ const x = Math.min(hi, Math.max(lo, v));
       if(t.dataset.einst.startsWith('pruef.')) S.pruef[t.dataset.einst.slice(6)] = x; else S.einst[t.dataset.einst] = x;
