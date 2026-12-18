@@ -194,6 +194,8 @@ label.chk input{width:22px;height:22px;accent-color:var(--pri);box-shadow:none}
 .kpi .l{font-size:13px;color:var(--mute);margin-top:3px}
 .kpi .pb{height:6px;border-radius:4px;background:var(--soft);margin-top:10px;overflow:hidden}
 .kpi .pb i{display:block;height:100%;background:var(--pri);border-radius:4px;transform-origin:left;animation:wachsen .7s var(--ease) both}
+.range{width:100%;margin:10px 0 4px;accent-color:var(--pri);height:28px}
+.rval{font-size:15px;font-weight:600;color:var(--pri);white-space:nowrap;font-variant-numeric:tabular-nums}
 .seg{display:inline-flex;background:var(--soft);border-radius:9px;padding:2px;gap:0}
 .seg button{border:0;background:transparent;border-radius:7px;padding:6px 13px;font-size:14px;font-weight:500;color:var(--ink);min-height:30px;transition:background-color .2s ease,box-shadow .2s ease}
 .seg button.on{background:var(--card);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
@@ -1349,6 +1351,7 @@ VIEWS.statistik = () => {
 };
 
 /* ---------- Einstellungen ---------- */
+const pufferText = n => n ? n + (n === 1 ? ' Tag' : ' Tage') + ' vorher' : 'zur Prüfung';
 VIEWS.einst = () => {
   const E = S.einst, P = S.pruef;
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${E[k] === v ? 'on' : ''}" data-act="set" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
@@ -1358,7 +1361,8 @@ VIEWS.einst = () => {
   let h = topbar('Einstellungen', {noBack:true, right:''});
   h += `<h3>Lernen</h3><div class="card" style="padding-top:2px;padding-bottom:2px">
     <div class="set"><div class="lab">Tagesziel<small>Fragen pro Tag (0 = kein Ziel)</small></div>${num('tagesziel', E.tagesziel, 0, 500)}</div>
-    <div class="set" style="flex-wrap:wrap"><div class="lab">Alles sicher bis<small>so lange vor der Prüfung, danach nur noch wiederholen</small></div>${seg('puffer', [[0, 'Prüfung'], [7, '1 Woche'], [14, '2 Wochen'], [21, '3 Wochen']])}</div>
+    <div class="set" style="flex-wrap:wrap"><div class="lab">Alles sicher bis<small>so viele Tage vor der Prüfung, danach nur noch wiederholen</small></div><b class="rval" id="pufferVal">${pufferText(E.puffer ?? 14)}</b>
+      <input type="range" class="range" data-einst="puffer" min="0" max="30" step="1" value="${E.puffer ?? 14}" aria-label="Tage vor der Prüfung"></div>
     <div class="set"><div class="lab">Tagesziel an Prüfungstermine anpassen<small>erhöht das Ziel, wenn ein Termin naht${E.zielAuto && zielHeute() !== E.tagesziel ? ` · heute: ${zielHeute()}` : ''}</small></div>${sw('zielAuto')}</div>
     <div class="set" style="flex-wrap:wrap"><div class="lab">Fragen pro Runde<small>beim Lernen und Wiederholen</small></div>${seg('runde', [[0, 'Alle'], [10, '10'], [20, '20'], [50, '50']])}</div>
     <div class="set" style="flex-wrap:wrap"><div class="lab">„Sicher“ ab<small>so oft in Folge richtig</small></div>${seg('sicherAb', [[2, '2×'], [3, '3×']])}</div>
@@ -1584,6 +1588,7 @@ document.addEventListener('click', e => {
   const f = ACT[t.dataset.act]; f && f(t.dataset, t, e);
 });
 document.addEventListener('input', e => {
+  if(e.target.dataset.einst === 'puffer'){ const o = $('#pufferVal'); if(o) o.textContent = pufferText(+e.target.value); return; }
   if(e.target.id === 'suchIn'){ SUCH.q = e.target.value; suchListe(); return; }
   if(e.target.dataset.inp === 'zahl' && Q){ const it = Q.items[Q.i]; it.a.v = e.target.value; const b = $('#mainBtn'); if(b && b.dataset.act === 'check') b.disabled = !complete(IDX.fragen[it.id], it.a); }
 });
