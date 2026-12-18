@@ -4,6 +4,17 @@ Lern-App im Stil einer Führerschein-Theorie-App: Fächer, Kategorien, Fragen mi
 
 Die App ist eine einzige HTML-Seite ohne Build-Schritt und läuft als installierbare Web-App (PWA) auf Android, iPhone und am Rechner, auch offline.
 
+## Funktionen
+
+- **Lernen:** Fächer, Kategorien, Lernen, Wiederholen, Prüfungssimulation, Fragensuche, Schwachstellen-Training, Prüfungstermin pro Fach mit Tagesempfehlung, Wiederholung nach Zeitplan (sichere Fragen werden nach 3, 7, 21 und 60 Tagen wieder fällig).
+- **Statistik:** Fragen heute und Tagesziel, Serie, Verlauf über 7/14/30 Tage, Lernkalender, Stand pro Fach, Prüfungsverlauf.
+- **Einstellungen:** Tagesziel, Rundengröße, „sicher“ ab 2× oder 3×, automatisch weiter, Prüfungs-Standardwerte, Design, Schriftgröße, wöchentliche Sicherung (`lernapp-sicherung.json`), Geräte-Abgleich.
+- **Neues Paket mit Claude:** „+ Wissenspaket laden → Claude öffnen“ öffnet Claude mit dem fertigen Auftrag.
+
+## Geräte-Abgleich (optional)
+
+Jeder Nutzer legt ein eigenes **privates** Repository an (z. B. `lernapp-daten`) und einen Fine-grained-Token, der nur darauf Zugriff hat (Contents: Read and write). Beides unter „Einstellungen → Geräte-Abgleich“ eintragen. Der Stand liegt dann in `lernapp-stand.json` in diesem privaten Repository. Der Token bleibt auf dem Gerät und wird nie exportiert.
+
 ## Dateien
 
 | Datei | Zweck |
