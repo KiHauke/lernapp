@@ -234,6 +234,14 @@ label.chk input{width:22px;height:22px;accent-color:var(--pri);box-shadow:none}
 .suchfeld:active{opacity:.6;transition:none}
 .suchfeld svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
 input[type=search]{background:var(--soft);box-shadow:none;padding-left:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:10px center;background-size:18px}
+.termin{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:6px 8px 6px 12px;margin:8px 0 10px;min-height:44px;font-size:15px}
+.termin svg{width:18px;height:18px;flex:0 0 18px;stroke:var(--pri);fill:none;stroke-width:2;stroke-linecap:round}
+.termin b{font-weight:600}
+.termin .tinfo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.termin .dchip{position:relative;flex:0 0 auto;padding:6px 10px;font-size:15px;background:var(--soft);border-radius:8px;color:var(--pri);font-variant-numeric:tabular-nums}
+.termin .dchip input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;cursor:pointer}
+.termin .x{border:0;background:transparent;color:var(--mute);width:32px;height:32px;border-radius:50%;font-size:13px}
+.termin .x:active{background:var(--soft)}
 mark{background:var(--warnbg);color:inherit;border-radius:3px;padding:0 1px}
 /* Ansichtswechsel */
 .v-in-r{animation:vInR .42s var(--ease) both}
@@ -468,12 +476,13 @@ VIEWS.fach = () => {
   const F = IDX.faecher[V.k]; if(!F){ home(); return; }
   const un = unsicher(F.ids);
   let h = topbar(F.name);
+  h += terminCard(F);
   h += `<div class="card">${pbar(F.ids)}
     <div class="row" style="margin-top:10px">
       <button class="btn grow" data-act="wdh" data-scope="fach" ${un.length?'':'disabled'}>Wiederholen (${un.length})</button>
       <button class="btn sec grow" data-act="pruefSetup">Prüfung</button>
     </div></div>`;
-  h += schwachCard(F) + terminCard(F);
+  h += schwachCard(F);
   h += `<h3>Kategorien</h3>`;
   for(const K of F.kats){
     const ids = katIds(K), u = unsicher(ids), open = OPEN.has(K.id);
@@ -941,9 +950,13 @@ function zielHeute(){
 const terminText = t => t.d === 0 ? 'Prüfung heute' : t.d === 1 ? 'Prüfung morgen' : `Prüfung in ${t.d} Tagen`;
 function terminCard(F){
   const t = terminInfo(F), iso = S.termine[F.kuerzel] || '';
-  return `<div class="card"><div class="row"><h2 class="grow">Prüfungstermin</h2>${t ? `<span class="tag warn">${terminText(t)}</span>` : ''}</div>
-    <div class="row" style="margin-top:6px"><input type="date" data-termin="${esc(F.kuerzel)}" value="${esc(iso)}" style="max-width:200px">${iso ? `<button class="btn ghost sm" data-act="terminDel" data-k="${esc(F.kuerzel)}">Entfernen</button>` : ''}</div>
-    <div class="mute small" style="margin-top:6px">${t ? (t.need ? `Bis alles sicher ist, brauchst du noch etwa ${t.need} richtige Antworten. Das sind <b>${t.proTag} Fragen pro Tag</b>.` : 'Alles sicher. Halte den Stand mit den fälligen Fragen.') : iso ? 'Der Termin liegt in der Vergangenheit.' : 'Trag den Termin ein, dann rechnet die App aus, wie viel du pro Tag schaffen solltest.'}</div></div>`;
+  const kurz = t ? (t.d === 0 ? 'Heute' : t.d === 1 ? 'Morgen' : `In ${t.d} Tagen`) : '';
+  const info = t ? `<b>${kurz}</b><span class="mute small">${t.need ? ` · ${t.proTag} pro Tag` : ' · alles sicher'}</span>`
+    : iso ? `<span class="mute">Termin vorbei</span>` : `<span class="mute">Prüfungstermin</span>`;
+  return `<div class="termin"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+    <span class="grow tinfo">${info}</span>
+    <span class="dchip">${iso ? (d => `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`)(keyToDate(iso)) : 'Datum wählen'}<input type="date" data-termin="${esc(F.kuerzel)}" value="${esc(iso)}" aria-label="Prüfungstermin"></span>
+    ${iso ? `<button class="x" data-act="terminDel" data-k="${esc(F.kuerzel)}" aria-label="Termin entfernen">✕</button>` : ''}</div>`;
 }
 
 /* ---------- Schwachstellen ---------- */
@@ -1513,6 +1526,7 @@ const ACT = {
   resetAll: async () => { if(await ask('Alles löschen – Pakete, Fortschritt, Statistik, Einstellungen und Meldungen?', 'Alles löschen', true)){ S = DEF(); save(); applyEinst(); rebuild(); home(); } },
 };
 document.addEventListener('click', e => {
+  if(e.target.matches('.dchip input') && e.target.showPicker){ try{ e.target.showPicker(); }catch(_){} }
   if(e.target.closest('a.claudeLink')){ try{ navigator.clipboard.writeText(claudeAuftrag()).then(() => toast('Auftrag kopiert – Claude öffnet sich.'), () => {}); }catch(_){} return; }
   const t = e.target.closest('[data-act]'); if(!t) return;
   if(t.tagName === 'INPUT') { ACT[t.dataset.act] && ACT[t.dataset.act](t.dataset, t, e); return; }
