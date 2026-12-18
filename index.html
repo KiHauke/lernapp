@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f2f2f7">
+<meta name="theme-color" content="#14532d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,29 +15,31 @@
 /* ===== Design: angelehnt an Apples Gestaltungsrichtlinien (System-Schrift, gruppierte Listen, Materialien, Federn) ===== */
 :root{
   color-scheme:light;
-  --bg:#f2f2f7;--card:#fff;--card2:#f2f2f7;--ink:#000;--ink2:rgba(60,60,67,.85);--mute:rgba(60,60,67,.6);--line:rgba(60,60,67,.18);
-  --pri:#1f7a45;--pri2:#28a05a;--priInk:#fff;--soft:rgba(120,120,128,.12);--tint-soft:rgba(31,122,69,.12);
-  --gruen:#34c759;--gelb:#ff9f0a;--rot:#ff3b30;--neu:#c7c7cc;--blau:#007aff;
-  --okbg:rgba(52,199,89,.14);--badbg:rgba(255,59,48,.12);--warnbg:rgba(255,204,0,.22);
-  --mat:rgba(249,249,249,.78);--matline:rgba(0,0,0,.14);--scrim:rgba(0,0,0,.32);
-  --r:14px;--sh:none;--shSheet:0 -1px 0 rgba(0,0,0,.04),0 -8px 40px rgba(0,0,0,.12);
+  --bg:#f4f5f2;--card:#fff;--card2:#eef1ee;--ink:#1c2321;--ink2:#2e3834;--mute:#5f6b66;--line:#dfe3df;
+  --pri:#14532d;--pri2:#1f7a45;--priInk:#fff;--soft:#e8f1eb;--tint-soft:#e8f1eb;
+  --gruen:#2f9e57;--gelb:#e0a800;--rot:#d1373a;--neu:#b8c0bb;--blau:#2f6fb3;
+  --okbg:#e6f5ea;--badbg:#fdeaea;--warnbg:#fff4d6;
+  --mat:rgba(244,245,242,.82);--matline:#dfe3df;--scrim:rgba(0,0,0,.4);
+  --r:14px;--sh:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);--shSheet:0 -1px 0 rgba(0,0,0,.04),0 -8px 40px rgba(0,0,0,.12);
   --ease:cubic-bezier(.32,.72,0,1);
 }
 :root[data-theme=dark]{
   color-scheme:dark;
-  --bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--ink:#fff;--ink2:rgba(235,235,245,.85);--mute:rgba(235,235,245,.6);--line:rgba(84,84,88,.6);
-  --pri:#30d158;--pri2:#4cd964;--priInk:#00210d;--soft:rgba(120,120,128,.24);--tint-soft:rgba(48,209,88,.16);
-  --gruen:#30d158;--gelb:#ff9f0a;--rot:#ff453a;--neu:#48484a;--blau:#0a84ff;
-  --okbg:rgba(48,209,88,.18);--badbg:rgba(255,69,58,.2);--warnbg:rgba(255,214,10,.2);
-  --mat:rgba(22,22,24,.72);--matline:rgba(255,255,255,.12);--scrim:rgba(0,0,0,.5);
+  --bg:#111614;--card:#1a211e;--card2:#222b27;--ink:#e7ece9;--ink2:#cfd8d3;--mute:#9aa8a1;--line:#2c3631;
+  --pri:#3fae6a;--pri2:#56c47f;--priInk:#08130d;--soft:#1f2d25;--tint-soft:#1f2d25;
+  --gruen:#2f9e57;--gelb:#e0a800;--rot:#d1373a;--neu:#4a5650;--blau:#5b9bd5;
+  --okbg:#16301f;--badbg:#3a1a1b;--warnbg:#3a3014;
+  --mat:rgba(17,22,20,.8);--matline:#2c3631;--scrim:rgba(0,0,0,.55);
+  --sh:none;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   color-scheme:dark;
-  --bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--ink:#fff;--ink2:rgba(235,235,245,.85);--mute:rgba(235,235,245,.6);--line:rgba(84,84,88,.6);
-  --pri:#30d158;--pri2:#4cd964;--priInk:#00210d;--soft:rgba(120,120,128,.24);--tint-soft:rgba(48,209,88,.16);
-  --gruen:#30d158;--gelb:#ff9f0a;--rot:#ff453a;--neu:#48484a;--blau:#0a84ff;
-  --okbg:rgba(48,209,88,.18);--badbg:rgba(255,69,58,.2);--warnbg:rgba(255,214,10,.2);
-  --mat:rgba(22,22,24,.72);--matline:rgba(255,255,255,.12);--scrim:rgba(0,0,0,.5);
+  --bg:#111614;--card:#1a211e;--card2:#222b27;--ink:#e7ece9;--ink2:#cfd8d3;--mute:#9aa8a1;--line:#2c3631;
+  --pri:#3fae6a;--pri2:#56c47f;--priInk:#08130d;--soft:#1f2d25;--tint-soft:#1f2d25;
+  --gruen:#2f9e57;--gelb:#e0a800;--rot:#d1373a;--neu:#4a5650;--blau:#5b9bd5;
+  --okbg:#16301f;--badbg:#3a1a1b;--warnbg:#3a3014;
+  --mat:rgba(17,22,20,.8);--matline:#2c3631;--scrim:rgba(0,0,0,.55);
+  --sh:none;
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{transition:background-color .3s ease}
@@ -69,7 +71,7 @@ h1.lt{font-size:34px;line-height:1.2;font-weight:700;letter-spacing:-.03em;margi
 .ib.backb svg{width:24px;height:24px;stroke-width:2.4}
 .dot-badge{position:absolute;top:4px;right:2px;background:var(--rot);color:#fff;font-size:12px;font-weight:600;border-radius:9px;padding:0 5px;line-height:18px;min-width:18px;text-align:center;letter-spacing:0}
 /* Gruppierte Listen */
-.card{background:var(--card);border-radius:var(--r);padding:14px 16px;margin:10px 0;box-shadow:var(--sh)}
+.card{background:var(--card);border-radius:var(--r);padding:14px 16px;margin:10px 0;box-shadow:var(--sh),inset 0 0 0 1px var(--line)}
 .card.tap{cursor:pointer;transition:transform .2s var(--ease),background-color .2s ease}
 .card.tap:active{transform:scale(.98);background:var(--card2);transition:transform .08s ease-out,background-color 0s}
 h2{font-size:17px;line-height:1.3;font-weight:600;margin:0 0 2px;letter-spacing:-.025em}
@@ -187,7 +189,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--pri);box-shadow:none}
 /* Statistik */
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
 @media (min-width:560px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.kpi{background:var(--card);border-radius:var(--r);padding:13px 14px}
+.kpi{background:var(--card);border-radius:var(--r);padding:13px 14px;box-shadow:var(--sh),inset 0 0 0 1px var(--line)}
 .kpi .v{font-size:28px;font-weight:700;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .kpi .l{font-size:13px;color:var(--mute);margin-top:3px}
 .kpi .pb{height:6px;border-radius:4px;background:var(--soft);margin-top:10px;overflow:hidden}
@@ -195,8 +197,8 @@ label.chk input{width:22px;height:22px;accent-color:var(--pri);box-shadow:none}
 .seg{display:inline-flex;background:var(--soft);border-radius:9px;padding:2px;gap:0}
 .seg button{border:0;background:transparent;border-radius:7px;padding:6px 13px;font-size:14px;font-weight:500;color:var(--ink);min-height:30px;transition:background-color .2s ease,box-shadow .2s ease}
 .seg button.on{background:var(--card);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
-:root[data-theme=dark] .seg button.on{background:#636366}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button.on{background:#636366}}
+:root[data-theme=dark] .seg button.on{background:var(--card2)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button.on{background:var(--card2)}}
 .chart{position:relative;margin-top:12px}
 .chart svg{display:block;width:100%;height:auto;overflow:visible}
 .chart .ax{font-size:10.5px;fill:var(--mute)}
@@ -287,7 +289,7 @@ mark{background:var(--warnbg);color:inherit;border-radius:3px;padding:0 1px}
 /* ============ Speicher ============ */
 const KEY = 'lernapp.v1';
 const EINST_DEF = () => ({theme:'auto', schrift:1, tagesziel:20, runde:0, sicherAb:2, autoWeiter:false, zeitplan:true, zielAuto:true, sicherungTage:7});
-const DEF = () => ({pakete:{}, fp:{}, meld:[], pruef:{anzahl:20, minuten:30, grenze:50}, einst:EINST_DEF(), log:{}, pruefLog:[], termine:{}, letzteSicherung:0, logAndere:{}, geloescht:{}, meldWeg:{}, termineT:{}, einstT:0});
+const DEF = () => ({pakete:{}, fp:{}, meld:[], pruef:{anzahl:20, minuten:30, grenze:50}, einst:EINST_DEF(), log:{}, pruefLog:[], termine:{}, letzteSicherung:0, logAndere:{}, geloescht:{}, meldWeg:{}, termineT:{}, einstT:0, fpReset:0, logReset:0});
 let S = DEF();
 let storageOK = true;
 function load(){
@@ -307,7 +309,7 @@ function applyEinst(){
   if(E.theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', E.theme);
   r.style.setProperty('--z', E.schrift || 1);
   const dark = E.theme === 'dark' || (E.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = dark ? '#000000' : '#f2f2f7';
+  const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = dark ? '#111614' : '#14532d';
 }
 
 /* ============ Hilfen ============ */
@@ -373,7 +375,7 @@ const katIds = K => K.uks.flatMap(u => u.ids);
 /* ============ Status ============ */
 // neu = nie beantwortet, rot = zuletzt falsch, gelb = zuletzt richtig, gruen = 2x richtig in Folge (sicher)
 // faellig = sicher, aber laut Zeitplan wieder dran (3 → 7 → 21 → 60 Tage)
-const ST = {gruen:{l:'sicher', c:'var(--gruen)'}, faellig:{l:'fällig', c:'var(--blau)'}, gelb:{l:'1× richtig', c:'var(--gelb)'}, rot:{l:'falsch', c:'var(--rot)'}, neu:{l:'neu', c:'var(--neu)'}};
+const ST = {gruen:{l:'sicher', c:'var(--gruen)'}, faellig:{l:'fällig', c:'var(--blau)'}, gelb:{l:'zuletzt richtig', c:'var(--gelb)'}, rot:{l:'falsch', c:'var(--rot)'}, neu:{l:'neu', c:'var(--neu)'}};
 const INTERVALLE = [3, 7, 21, 60], TAG = 864e5;
 const faelligAm = p => p.due || ((p.t || 0) + INTERVALLE[0] * TAG);
 function st(id){ const p = S.fp[id]; if(!p) return 'neu';
@@ -383,7 +385,7 @@ function st(id){ const p = S.fp[id]; if(!p) return 'neu';
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function logAnswer(id, ok, sec){
   const k = dayKey(), D = S.log[k] || (S.log[k] = {n:0, r:0, sec:0, f:{}});
-  D.n++; if(ok) D.r++; D.sec += Math.max(0, Math.round(sec || 0));
+  D.n++; if(ok) D.r++; D.sec += Math.max(0, Math.round(sec || 0)); D.z = zielHeute();
   const fk = (IDX.meta[id] || {}).fach || '?', F = D.f[fk] || (D.f[fk] = {n:0, r:0});
   F.n++; if(ok) F.r++;
 }
@@ -450,7 +452,7 @@ const app = $('#app');
 VIEWS.home = () => {
   const F = Object.values(IDX.faecher).sort((a,b)=>a.name.localeCompare(b.name,'de'));
   let h = topbar('Lern-App', {noBack:true});
-  if(!storageOK) h += `<div class="msg warn">Lokaler Speicher ist hier nicht verfügbar. Fortschritt geht beim Schließen verloren – exportiere ihn unter „⋯“.</div>`;
+  if(!storageOK) h += `<div class="msg warn">Lokaler Speicher ist hier nicht verfügbar. Fortschritt geht beim Schließen verloren – exportiere ihn unter Einstellungen → Daten &amp; Sicherung.</div>`;
   if(!F.length){
     h += `<div class="empty"><div style="font-size:42px">📚</div><p>Noch kein Wissenspaket geladen.</p><button class="btn" data-act="go" data-v="laden">Wissenspaket laden</button></div>`;
   } else {
@@ -461,7 +463,7 @@ VIEWS.home = () => {
     for(const f of F){
       const c = counts(f.ids);
       h += `<div class="card tap" data-act="go" data-v="fach" data-k="${esc(f.kuerzel)}">
-        <div class="row"><h2 class="grow">${esc(f.name)}</h2><span class="mute">${Math.round(c.gruen/(f.ids.length||1)*100)} %</span></div>
+        <div class="row"><h2 class="grow">${esc(f.name)}</h2><span class="mute">${Math.round(c.gruen/(f.ids.length||1)*100)} % sicher</span></div>
         <div class="mute small">${f.ids.length} Fragen · ${f.kats.length} Kategorien · ${f.pakete.length} Paket${f.pakete.length>1?'e':''}</div>
         ${(t => t ? `<div class="small" style="margin-top:4px"><span class="tag warn">${terminText(t)}</span> <span class="mute">${t.need ? `heute ${t.proTag} Fragen empfohlen` : 'alles sicher'}</span></div>` : '')(terminInfo(f))}
         ${pbar(f.ids)}
@@ -750,6 +752,8 @@ function feedback(it){
 
 VIEWS.quiz = () => {
   if(!Q){ home(); return; }
+  Q.items = Q.items.filter(i => IDX.fragen[i.id]); if(!Q.items.length){ Q = null; home(); return; }
+  if(Q.i >= Q.items.length) Q.i = Q.items.length - 1;
   if(Q.done){ return VIEWS.ergebnis(); }
   const it = Q.items[Q.i], q = IDX.fragen[it.id], P = Q.mode === 'pruefung';
   if(!it.shown) it.shown = Date.now();
@@ -800,7 +804,8 @@ function finishLernen(){ Q.done = true; Q.ende = Date.now(); render(); window.sc
 VIEWS.ergebnis = () => {
   const P = Q.mode === 'pruefung';
   // bei Wiederholen: pro Frage nur das letzte Ergebnis zählen
-  const items = Q.items.filter(i => i.rev);
+  const letzte = new Map(); for(const i of Q.items) if(i.rev) letzte.set(i.id, i);
+  const items = [...letzte.values()];
   const okN = items.filter(i => i.ok).length, n = P ? Q.items.length : items.length;
   const pct = n ? Math.round(okN / n * 100) : 0;
   let h = topbar(Q.title, {backAct:'quitDone'});
@@ -901,7 +906,7 @@ VIEWS.daten = () => {
 };
 function exportObj(voll){
   const mit = voll === true || ($('#mitPaketen') && $('#mitPaketen').checked);
-  const o = {typ: mit ? 'lernapp-backup' : 'lernapp-fortschritt', version:1, exportiert:new Date().toISOString(), fortschritt:S.fp, meldungen:S.meld, statistik:{log:S.log, pruefungen:S.pruefLog}, einstellungen:S.einst, termine:S.termine};
+  const o = {typ: mit ? 'lernapp-backup' : 'lernapp-fortschritt', version:1, exportiert:new Date().toISOString(), fortschritt:S.fp, meldungen:S.meld, statistik:{log:S.log, andere:S.logAndere, pruefungen:S.pruefLog}, einstellungen:S.einst, termine:S.termine};
   if(mit) o.pakete = Object.values(S.pakete);
   return o;
 }
@@ -909,14 +914,15 @@ function exportRefresh(){ const t = $('#expTxt'); if(t) t.value = JSON.stringify
 function importFortschritt(o, replace){
   if(!o || !(o.typ === 'lernapp-fortschritt' || o.typ === 'lernapp-backup') || typeof o.fortschritt !== 'object') throw new Error('Das ist keine Fortschritts-Sicherung dieser App.');
   let nP = 0;
-  if(Array.isArray(o.pakete)) for(const p of o.pakete){ const r = normPaket(p); if(r.p){ S.pakete[r.p.paket.id] = r.p; nP++; } }
-  if(replace){ S.fp = {}; S.meld = []; S.log = {}; S.pruefLog = []; }
+  if(Array.isArray(o.pakete)) for(const p of o.pakete){ const r = normPaket(p); if(r.p){ r.p.geladen = Date.now(); delete S.geloescht[r.p.paket.id]; S.pakete[r.p.paket.id] = r.p; nP++; } }
+  if(replace){ S.fp = {}; S.meld = []; S.log = {}; S.logAndere = {}; S.pruefLog = []; S.fpReset = S.logReset = Date.now(); }
   const st_ = o.statistik || {};
   for(const [d, v] of Object.entries(st_.log || {})){ if(!S.log[d] || (v.n || 0) > (S.log[d].n || 0)) S.log[d] = v; }
+  for(const [dev, l] of Object.entries(st_.andere || {})) if(!S.logAndere[dev]) S.logAndere[dev] = l;
   for(const x of (st_.pruefungen || [])){ if(!S.pruefLog.some(y => y.t === x.t)) S.pruefLog.push(x); }
   S.pruefLog.sort((a, b) => a.t - b.t);
-  for(const [k, v] of Object.entries(o.termine || {})) if(!S.termine[k] || replace) S.termine[k] = v;
-  if(o.einstellungen && replace){ S.einst = Object.assign(EINST_DEF(), o.einstellungen); applyEinst(); }
+  for(const [k, v] of Object.entries(o.termine || {})) if(!S.termine[k] || replace){ S.termine[k] = v; S.termineT[k] = Date.now(); }
+  if(o.einstellungen && replace){ S.einst = Object.assign(EINST_DEF(), o.einstellungen); S.einstT = Date.now(); applyEinst(); }
   let nF = 0;
   for(const [id, p] of Object.entries(o.fortschritt)){ const cur = S.fp[id]; if(!cur || (p.t || 0) > (cur.t || 0)){ S.fp[id] = p; nF++; } }
   for(const m of (o.meldungen || [])){ if(!S.meld.some(x => x.id === m.id)) S.meld.push(m); }
@@ -1116,7 +1122,9 @@ async function syHolen(){
 }
 function syZusammenfuehren(R){
   if(!R) return;
-  for(const [id, p] of Object.entries(R.fp || {})){ const c = S.fp[id]; if(!c || (p.t || 0) > (c.t || 0)) S.fp[id] = p; }
+  if((R.fpReset || 0) > (S.fpReset || 0)){ S.fpReset = R.fpReset; for(const id of Object.keys(S.fp)) if((S.fp[id].t || 0) <= S.fpReset) delete S.fp[id]; }
+  if((R.logReset || 0) > (S.logReset || 0)){ S.logReset = R.logReset; logNachReset(); }
+  for(const [id, p] of Object.entries(R.fp || {})){ const c = S.fp[id]; if((p.t || 0) > (S.fpReset || 0) && (!c || (p.t || 0) > (c.t || 0))) S.fp[id] = p; }
   for(const [id, t] of Object.entries(R.geloescht || {})){ if((S.geloescht[id] || 0) < t) S.geloescht[id] = t; }
   for(const p of (R.pakete || [])){ const id = p.paket.id, c = S.pakete[id];
     if(S.geloescht[id] && S.geloescht[id] >= (p.geladen || 0)) continue;
@@ -1124,6 +1132,7 @@ function syZusammenfuehren(R){
   for(const id of Object.keys(S.pakete)){ const g = S.geloescht[id]; if(g && g >= (S.pakete[id].geladen || 0)) delete S.pakete[id]; }
   for(const [dev, log] of Object.entries(R.logs || {})) if(dev !== SY.dev) S.logAndere[dev] = log;
   for(const x of (R.pruefLog || [])) if(!S.pruefLog.some(y => y.t === x.t)) S.pruefLog.push(x);
+  if(S.logReset) logNachReset();
   S.pruefLog.sort((a, b) => a.t - b.t);
   for(const m of (R.meld || [])){ const c = S.meld.find(x => x.id === m.id); if(!c) { if(!(S.meldWeg[m.id] >= (m.t || 0))) S.meld.push(m); } else if((m.t || 0) > (c.t || 0)) Object.assign(c, m); }
   for(const [id, t] of Object.entries(R.meldWeg || {})){ if((S.meldWeg[id] || 0) < t) S.meldWeg[id] = t; }
@@ -1134,10 +1143,16 @@ function syZusammenfuehren(R){
   if((R.letzteSicherung || 0) > (S.letzteSicherung || 0)) S.letzteSicherung = R.letzteSicherung;
   if(R.einst && (R.einstT || 0) > (S.einstT || 0)){ S.einst = Object.assign(EINST_DEF(), R.einst); if(R.pruef) S.pruef = Object.assign({}, S.pruef, R.pruef); S.einstT = R.einstT; applyEinst(); }
 }
+function logNachReset(){ // Statistik von vor dem Zurücksetzen verwerfen, auf allen Geräten
+  const grenze = dayKey(new Date(S.logReset)), alt = l => { for(const d of Object.keys(l)) if(d < grenze) delete l[d]; };
+  alt(S.log); Object.values(S.logAndere).forEach(alt); for(const [dev, l] of Object.entries(S.logAndere)) if(!Object.keys(l).length) delete S.logAndere[dev];
+  S.pruefLog = S.pruefLog.filter(x => x.t > S.logReset);
+}
 function syPaket(R){
   const logs = Object.assign({}, (R && R.logs) || {}, S.logAndere, {[SY.dev]: S.log});
+  if(S.logReset) for(const l of Object.values(logs)) for(const d of Object.keys(l)) if(d < dayKey(new Date(S.logReset))) delete l[d];
   return {typ:'lernapp-stand', version:1, geaendert:Date.now(), fp:S.fp, pakete:Object.values(S.pakete), geloescht:S.geloescht,
-    logs, pruefLog:S.pruefLog, meld:S.meld, meldWeg:S.meldWeg, termine:S.termine, termineT:S.termineT, einst:S.einst, pruef:S.pruef, einstT:S.einstT, letzteSicherung:S.letzteSicherung};
+    logs, pruefLog:S.pruefLog, meld:S.meld, meldWeg:S.meldWeg, termine:S.termine, termineT:S.termineT, einst:S.einst, pruef:S.pruef, einstT:S.einstT, fpReset:S.fpReset, logReset:S.logReset, letzteSicherung:S.letzteSicherung};
 }
 async function abgleichen(laut){
   if(!syAktiv() || syLaeuft) return; if(!navigator.onLine){ if(laut) toast('Offline – Abgleich später.'); return; }
@@ -1192,7 +1207,7 @@ function lastDays(n){ const out = [], d = new Date(); d.setHours(12, 0, 0, 0); f
 function dayOf(k){ // eigene Tage + Tage der anderen Geräte
   const L = [S.log[k], ...Object.values(S.logAndere || {}).map(l => l[k])].filter(Boolean);
   if(L.length <= 1) return L[0] || {n:0, r:0, sec:0, f:{}};
-  const D = {n:0, r:0, sec:0, f:{}};
+  const D = {n:0, r:0, sec:0, f:{}, z:L[0].z};
   for(const x of L){ D.n += x.n || 0; D.r += x.r || 0; D.sec += x.sec || 0; for(const [fk, v] of Object.entries(x.f || {})){ const F = D.f[fk] || (D.f[fk] = {n:0, r:0}); F.n += v.n; F.r += v.r; } }
   return D;
 }
@@ -1268,7 +1283,7 @@ function heatmap(){
 VIEWS.statistik = () => {
   const keys = lastDays(STAT.range), ziel = zielHeute();
   const T = dayOf(dayKey()), sr = streak();
-  const sum = keys.reduce((a, k) => { const D = dayOf(k); a.n += D.n; a.r += D.r; a.sec += D.sec || 0; if(D.n) a.tage++; if(ziel && D.n >= ziel) a.ziel++; return a; }, {n:0, r:0, sec:0, tage:0, ziel:0});
+  const sum = keys.reduce((a, k) => { const D = dayOf(k); a.n += D.n; a.r += D.r; a.sec += D.sec || 0; if(D.n) a.tage++; if((D.z ?? ziel) && D.n >= (D.z ?? ziel)) a.ziel++; return a; }, {n:0, r:0, sec:0, tage:0, ziel:0});
   let h = topbar('Statistik', {noBack:true});
   h += `<div class="kpis">
     <div class="kpi"><div class="v">${T.n}${ziel ? `<span class="mute" style="font-size:15px;font-weight:600"> / ${ziel}</span>` : ''}</div><div class="l">Fragen heute</div>${ziel ? `<div class="pb"><i style="width:${Math.min(100, T.n / ziel * 100)}%"></i></div>` : ''}</div>
@@ -1472,7 +1487,7 @@ const ACT = {
   set: d => { let v = d.v; if(v === 'true') v = true; else if(v === 'false') v = false; else if(!isNaN(+v)) v = +v;
     S.einst[d.k] = v; S.einstT = Date.now(); save(); applyEinst(); render(); },
   toggleSet: d => { S.einst[d.k] = !S.einst[d.k]; S.einstT = Date.now(); save(); render(); },
-  resetLog: async () => { if(await ask('Statistik (Lerntage und Prüfungsverlauf) löschen? Dein Lernstand pro Frage bleibt erhalten.', 'Löschen', true)){ S.log = {}; S.pruefLog = []; save(); toast('Statistik gelöscht.'); render(); } },
+  resetLog: async () => { if(await ask('Statistik (Lerntage und Prüfungsverlauf) löschen? Dein Lernstand pro Frage bleibt erhalten.', 'Löschen', true)){ S.log = {}; S.logAndere = {}; S.pruefLog = []; S.logReset = Date.now(); save(); toast('Statistik gelöscht.'); render(); } },
   pruefSetup, pruefStart, closeModal,
   askYes: () => { const r = askRes; askRes = null; closeModal(); r && r(true); },
   opt: d => { const it = Q.items[Q.i], q = IDX.fragen[it.id], i = +d.i;
@@ -1493,7 +1508,7 @@ const ACT = {
     if(Q.items.some(i => i.rev) || P){ if(!await ask(P ? 'Prüfung abbrechen? Deine Antworten werden verworfen.' : 'Runde beenden? Deine Antworten sind schon gespeichert.', P ? 'Abbrechen' : 'Beenden', P)) return; }
     if(P){ Q = null; back(); } else if(Q.items.some(i => i.rev)) finishLernen(); else { Q = null; back(); } },
   quitDone: () => { Q = null; back(); },
-  falscheNochmal: () => { const ids = [...new Set(Q.items.filter(i => i.rev && !i.ok).map(i => i.id))]; const t = Q.title; Q = null; V = STACK.pop() || V; startQuiz('wdh', shuffle(ids), t.startsWith('Wiederholen') ? t : 'Wiederholen · ' + t); },
+  falscheNochmal: () => { const letzte = new Map(); for(const i of Q.items) if(i.rev) letzte.set(i.id, i); const ids = [...letzte.values()].filter(i => !i.ok).map(i => i.id); const t = Q.title; Q = null; V = STACK.pop() || V; startQuiz('wdh', shuffle(ids), t.startsWith('Wiederholen') ? t : 'Wiederholen · ' + t); },
   review: d => { const it = Q.items[+d.n]; modal(cardHtml(it, false) + `<div class="row end"><button class="btn ghost sm" data-act="melden" data-id="${esc(it.id)}">⚑ Melden</button><button class="btn" data-act="closeModal">Schließen</button></div>`); },
   melden: d => melden(d.id),
   meldSave: d => { const n = ($('#mNotiz').value || '').trim(), m = IDX.meta[d.id] || {};
@@ -1522,8 +1537,14 @@ const ACT = {
   pastePaket: async () => { const t = $('#pasteJson').value.trim(); if(!t){ toast('Bitte erst JSON einfügen.'); return; } const r = await ladePaketText(t, 'Eingefügtes Paket'); zeigeLadeErgebnis(r.html, r.k); },
   delPaket: async d => { if(await ask(`Paket „${d.id}“ entfernen? Dein Fortschritt bleibt gespeichert und ist wieder da, wenn du das Paket erneut lädst.`, 'Entfernen', true)){
       delete S.pakete[d.id]; S.geloescht[d.id] = Date.now(); save(); rebuild(); (V.name !== 'fach' || IDX.faecher[V.k]) ? render() : home(); } },
-  resetFp: async () => { if(await ask('Gesamten Lernfortschritt zurücksetzen? Pakete bleiben erhalten.', 'Zurücksetzen', true)){ S.fp = {}; save(); toast('Fortschritt zurückgesetzt.'); render(); } },
-  resetAll: async () => { if(await ask('Alles löschen – Pakete, Fortschritt, Statistik, Einstellungen und Meldungen?', 'Alles löschen', true)){ S = DEF(); save(); applyEinst(); rebuild(); home(); } },
+  resetFp: async () => { if(await ask('Gesamten Lernfortschritt zurücksetzen? Pakete bleiben erhalten.', 'Zurücksetzen', true)){ S.fp = {}; S.fpReset = Date.now(); save(); toast('Fortschritt zurückgesetzt.'); render(); } },
+  resetAll: async () => { if(await ask('Alles löschen – Pakete, Fortschritt, Statistik, Einstellungen und Meldungen?', 'Alles löschen', true)){
+      const now = Date.now(), alt = S, N = DEF();
+      for(const id of Object.keys(alt.pakete)) N.geloescht[id] = now;
+      for(const m of alt.meld) N.meldWeg[m.id] = now;
+      for(const k of Object.keys(alt.termine)) N.termineT[k] = now;
+      N.fpReset = N.logReset = N.einstT = now;
+      S = N; save(); applyEinst(); rebuild(); home(); } },
 };
 document.addEventListener('click', e => {
   if(e.target.matches('.dchip input') && e.target.showPicker){ try{ e.target.showPicker(); }catch(_){} }
