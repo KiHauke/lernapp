@@ -201,7 +201,7 @@ mark{background:var(--warnbg);color:inherit;border-radius:3px;padding:0 1px}
 /* ============ Speicher ============ */
 const KEY = 'lernapp.v1';
 const EINST_DEF = () => ({theme:'auto', schrift:1, tagesziel:20, runde:0, sicherAb:2, autoWeiter:false, zeitplan:true, zielAuto:true, sicherungTage:7});
-const DEF = () => ({pakete:{}, fp:{}, meld:[], pruef:{anzahl:20, minuten:30, grenze:50}, einst:EINST_DEF(), log:{}, pruefLog:[], termine:{}, letzteSicherung:0});
+const DEF = () => ({pakete:{}, fp:{}, meld:[], pruef:{anzahl:20, minuten:30, grenze:50}, einst:EINST_DEF(), log:{}, pruefLog:[], termine:{}, letzteSicherung:0, logAndere:{}, geloescht:{}, meldWeg:{}, termineT:{}});
 let S = DEF();
 let storageOK = true;
 function load(){
@@ -210,9 +210,10 @@ function load(){
     if(raw){ const o = JSON.parse(raw); S = Object.assign(DEF(), o); S.einst = Object.assign(EINST_DEF(), o.einst || {}); }
   }catch(e){ storageOK = false; }
 }
-function save(){
+function save(vomSync){
   try{ localStorage.setItem(KEY, JSON.stringify(S)); storageOK = true; }
   catch(e){ storageOK = false; toast('Speichern nicht möglich – bitte Fortschritt exportieren.'); }
+  if(!vomSync && typeof syPlanen === 'function') syPlanen();
 }
 
 function applyEinst(){
@@ -321,7 +322,7 @@ const unsicher = ids => ids.filter(i => st(i) !== 'gruen');
 
 /* ============ Navigation ============ */
 let V = {name:'home'}; const STACK = [];
-const TAB_OF = {home:'home', fach:'home', laden:'home', suche:'home', quiz:null, statistik:'statistik', einst:'einst', daten:'einst', meld:'einst'};
+const TAB_OF = {home:'home', fach:'home', laden:'home', suche:'home', sync:'einst', quiz:null, statistik:'statistik', einst:'einst', daten:'einst', meld:'einst'};
 const TABS = [
   ['home', 'Lernen', '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/>'],
   ['statistik', 'Statistik', '<path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/>'],
@@ -511,7 +512,7 @@ async function ladePaketText(text, name){
   }
   // doppelte IDs mit anderen Paketen
   for(const q of r.p.fragen){ const m = IDX.meta[q.id]; if(m && m.paket !== P.id) r.W.push(`${q.id}: ID existiert schon in Paket ${m.paket} – diese Frage wird ausgeblendet.`); }
-  S.pakete[P.id] = r.p; save(); rebuild();
+  r.p.geladen = Date.now(); delete S.geloescht[P.id]; S.pakete[P.id] = r.p; save(); rebuild();
   const was = alt ? `aktualisiert (v${alt.paket.version} → v${P.version})` : 'geladen';
   let h = `<div class="msg ok"><b>${esc(P.titel || P.id)}</b> ${was}: ${r.p.fragen.length} Fragen, Fach „${esc(P.fach || P.fach_kuerzel)}“.</div>`;
   if(r.E.length) h += `<div class="msg err"><b>${r.E.length} Fehler:</b><br>${r.E.map(esc).join('<br>')}</div>`;
@@ -694,9 +695,9 @@ function finishPruefung(){
   const okN = Q.items.filter(i => i.ok).length, pct = Math.round(okN / Q.items.length * 100);
   S.pruefLog.push({t:Q.ende, fach:Q.fach, n:Q.items.length, r:okN, pct, bestanden: pct >= Q.grenze, dauer:Math.round((Q.ende - Q.start)/1000)});
   if(S.pruefLog.length > 200) S.pruefLog = S.pruefLog.slice(-200);
-  Q.done = true; save(); render(); window.scrollTo(0,0);
+  Q.done = true; save(); render(); window.scrollTo(0,0); syPlanen(1000);
 }
-function finishLernen(){ Q.done = true; Q.ende = Date.now(); render(); window.scrollTo(0,0); }
+function finishLernen(){ Q.done = true; Q.ende = Date.now(); render(); window.scrollTo(0,0); syPlanen(1000); }
 
 VIEWS.ergebnis = () => {
   const P = Q.mode === 'pruefung';
@@ -980,12 +981,119 @@ function claudeCard(){
       <li>Speichere die JSON-Datei, die Claude liefert, und lade sie hier mit „Datei wählen“.</li></ol>
     <div class="row"><a class="btn claudeLink" href="${esc(claudeUrl())}" target="_blank" rel="noopener" style="text-decoration:none">Claude öffnen</a><button class="btn sec" data-act="claudeZeig">Auftrag ansehen</button></div></div>`;
 }
+/* ---------- Geräte-Abgleich über ein eigenes privates GitHub-Repo ---------- */
+// Zugangsdaten liegen nur auf diesem Gerät (eigener Speicher-Key, nie im Export).
+const SYNC_KEY = 'lernapp.sync', SYNC_DATEI = 'lernapp-stand.json';
+let SY = {repo:'', token:'', dev:'', last:0, fehler:''};
+try{ Object.assign(SY, JSON.parse(localStorage.getItem(SYNC_KEY) || '{}')); }catch(e){}
+if(!SY.dev) SY.dev = 'g' + Math.random().toString(36).slice(2, 10);
+const sySave = () => { try{ localStorage.setItem(SYNC_KEY, JSON.stringify(SY)); }catch(e){} };
+sySave();
+const syAktiv = () => !!(SY.repo && SY.token);
+let syLaeuft = false, syT = null;
+function syPlanen(ms = 15000){ if(!syAktiv()) return; clearTimeout(syT); syT = setTimeout(() => abgleichen(), ms); }
+
+const b64enc = str => { const b = new TextEncoder().encode(str); let s = ''; for(let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+const b64dec = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0)));
+async function gh(method, body, accept){
+  const r = await fetch(`https://api.github.com/repos/${SY.repo}/contents/${SYNC_DATEI}`, {method, cache:'no-store',
+    headers:{'Authorization':'Bearer ' + SY.token, 'Accept':accept || 'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28', ...(body ? {'Content-Type':'application/json'} : {})},
+    body: body ? JSON.stringify(body) : undefined});
+  return r;
+}
+async function syHolen(){
+  const r = await gh('GET');
+  if(r.status === 404) return {daten:null, sha:null};
+  if(r.status === 401) throw new Error('Token ungültig oder abgelaufen.');
+  if(r.status === 403) throw new Error('Kein Zugriff: Der Token braucht „Contents: Read and write“ für dieses Repo.');
+  if(!r.ok) throw new Error(`GitHub antwortet mit Fehler ${r.status}.`);
+  const j = await r.json();
+  let text = j.content ? b64dec(j.content) : '';
+  if(!text && j.size){ const r2 = await gh('GET', null, 'application/vnd.github.raw+json'); text = await r2.text(); }
+  return {daten: text ? JSON.parse(text) : null, sha: j.sha};
+}
+function syZusammenfuehren(R){
+  if(!R) return;
+  for(const [id, p] of Object.entries(R.fp || {})){ const c = S.fp[id]; if(!c || (p.t || 0) > (c.t || 0)) S.fp[id] = p; }
+  for(const [id, t] of Object.entries(R.geloescht || {})){ if((S.geloescht[id] || 0) < t) S.geloescht[id] = t; }
+  for(const p of (R.pakete || [])){ const id = p.paket.id, c = S.pakete[id];
+    if(S.geloescht[id] && S.geloescht[id] >= (p.geladen || 0)) continue;
+    if(!c || Number(p.paket.version) > Number(c.paket.version) || (Number(p.paket.version) === Number(c.paket.version) && (p.geladen || 0) > (c.geladen || 0))) S.pakete[id] = p; }
+  for(const id of Object.keys(S.pakete)){ const g = S.geloescht[id]; if(g && g >= (S.pakete[id].geladen || 0)) delete S.pakete[id]; }
+  for(const [dev, log] of Object.entries(R.logs || {})) if(dev !== SY.dev) S.logAndere[dev] = log;
+  for(const x of (R.pruefLog || [])) if(!S.pruefLog.some(y => y.t === x.t)) S.pruefLog.push(x);
+  S.pruefLog.sort((a, b) => a.t - b.t);
+  for(const m of (R.meld || [])){ const c = S.meld.find(x => x.id === m.id); if(!c) { if(!(S.meldWeg[m.id] >= (m.t || 0))) S.meld.push(m); } else if((m.t || 0) > (c.t || 0)) Object.assign(c, m); }
+  for(const [id, t] of Object.entries(R.meldWeg || {})){ if((S.meldWeg[id] || 0) < t) S.meldWeg[id] = t; }
+  S.meld = S.meld.filter(m => !(S.meldWeg[m.id] >= (m.t || 0)));
+  for(const k of new Set([...Object.keys(R.termine || {}), ...Object.keys(R.termineT || {})])){
+    const rt = (R.termineT || {})[k] || 0, lt = S.termineT[k] || 0;
+    if(rt > lt || (!lt && !(k in S.termine))){ if((R.termine || {})[k]) S.termine[k] = R.termine[k]; else delete S.termine[k]; S.termineT[k] = rt; } }
+  if((R.letzteSicherung || 0) > (S.letzteSicherung || 0)) S.letzteSicherung = R.letzteSicherung;
+}
+function syPaket(R){
+  const logs = Object.assign({}, (R && R.logs) || {}, S.logAndere, {[SY.dev]: S.log});
+  return {typ:'lernapp-stand', version:1, geaendert:Date.now(), fp:S.fp, pakete:Object.values(S.pakete), geloescht:S.geloescht,
+    logs, pruefLog:S.pruefLog, meld:S.meld, meldWeg:S.meldWeg, termine:S.termine, termineT:S.termineT, letzteSicherung:S.letzteSicherung};
+}
+async function abgleichen(laut){
+  if(!syAktiv() || syLaeuft) return; if(!navigator.onLine){ if(laut) toast('Offline – Abgleich später.'); return; }
+  syLaeuft = true; clearTimeout(syT); syAnzeige();
+  try{
+    for(let versuch = 0; versuch < 3; versuch++){
+      const {daten, sha} = await syHolen();
+      syZusammenfuehren(daten);
+      const r = await gh('PUT', {message:'Lernstand abgleichen', content:b64enc(JSON.stringify(syPaket(daten))), ...(sha ? {sha} : {})});
+      if(r.status === 409 || r.status === 422){ continue; } // anderes Gerät war schneller → neu holen
+      if(!r.ok) throw new Error(`Speichern bei GitHub fehlgeschlagen (${r.status}).`);
+      SY.last = Date.now(); SY.fehler = ''; break;
+    }
+    if(SY.last < Date.now() - 5000 && !SY.fehler) SY.fehler = 'Abgleich gerade nicht möglich, ich versuche es später erneut.';
+    syLaeuft = false; save(true); sySave(); rebuild(); if(V.name !== 'quiz') render(); if(laut) toast('Abgeglichen.');
+  }catch(e){
+    syLaeuft = false; SY.fehler = e.message === 'Failed to fetch' ? 'GitHub nicht erreichbar.' : e.message; sySave(); if(laut) toast(SY.fehler); if(V.name !== 'quiz') render();
+  }
+}
+function syAnzeige(){ const el = $('#syStatus'); if(el) el.innerHTML = syStatusText(); }
+function vorZeit(t){ const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'gerade eben' : m < 60 ? `vor ${m} min` : m < 1440 ? `vor ${Math.round(m/60)} h` : `am ${fmtTag(dayKey(new Date(t)))}`; }
+function syStatusText(){
+  if(!syAktiv()) return 'Aus · alles bleibt auf diesem Gerät';
+  if(syLaeuft) return 'Gleiche ab …';
+  if(SY.fehler) return `<span class="bad-c" style="font-weight:600">⚠︎ ${esc(SY.fehler)}</span>`;
+  return SY.last ? `✓ Abgeglichen ${vorZeit(SY.last)}` : 'Noch nicht abgeglichen';
+}
+VIEWS.sync = () => {
+  let h = topbar('Geräte-Abgleich', {right:''});
+  h += `<div class="card"><p class="mute small" style="margin-top:0">Gleicht Lernstand, Statistik, Pakete, Prüfungstermine und Meldungen automatisch zwischen deinen Geräten ab: beim Öffnen der App, nach dem Lernen und mit dem Knopf unten. Die Daten liegen in einem <b>privaten</b> GitHub-Repository, das nur du sehen kannst. Wer die App von dir bekommt, trägt hier sein eigenes Repository ein und hat seine eigenen Daten.</p>
+    <div class="field"><label>Repository (benutzer/name)</label><input id="syRepo" placeholder="z. B. maxmuster/lernapp-daten" value="${esc(SY.repo)}" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
+    <div class="field"><label>Zugangs-Token</label><input id="syToken" type="password" placeholder="github_pat_…" value="${esc(SY.token)}" autocomplete="off"></div>
+    <div class="mute small" id="syStatus" style="margin:4px 0 10px">${syStatusText()}</div>
+    <div class="row"><button class="btn" data-act="sySpeichern">Speichern &amp; abgleichen</button>${syAktiv() ? `<button class="btn sec" data-act="syJetzt">Jetzt abgleichen</button><span class="grow"></span><button class="btn ghost" data-act="syAus">Trennen</button>` : ''}</div></div>
+  <details class="card"><summary style="font-size:15px;color:var(--ink);font-weight:600">Einrichten (einmalig, ca. 5 Minuten)</summary>
+    <ol class="small" style="margin:10px 0 0 18px;padding:0;line-height:1.6">
+      <li>Auf github.com anmelden → oben rechts <b>+</b> → <b>New repository</b>. Name z. B. <b>lernapp-daten</b>, <b>Private</b> auswählen, „Add a README“ anhaken, <b>Create repository</b>.</li>
+      <li>Profilbild → <b>Settings</b> → ganz unten <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li>
+      <li>Name: „Lern-App“, Ablauf: z. B. 1 Jahr. Bei <b>Repository access</b>: <b>Only select repositories</b> → nur <b>lernapp-daten</b> wählen.</li>
+      <li>Bei <b>Permissions</b> → Repository permissions → <b>Contents</b> auf <b>Read and write</b> stellen. Sonst nichts.</li>
+      <li><b>Generate token</b>, den Token (beginnt mit github_pat_) kopieren und oben einfügen, dazu „deinname/lernapp-daten“. Auf jedem Gerät einmal eintragen.</li>
+    </ol>
+    <p class="mute small">Der Token kann nur dieses eine Daten-Repository lesen und schreiben, nicht dein App-Repository oder anderes. Er wird nur auf diesem Gerät gespeichert und nie mit exportiert. Läuft er ab, erstellst du einen neuen.</p></details>`;
+  app.innerHTML = h;
+};
+
 /* ---------- Statistik ---------- */
 const STAT = {range:7, sel:null};
 const WT = ['So','Mo','Di','Mi','Do','Fr','Sa'];
 const keyToDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 function lastDays(n){ const out = [], d = new Date(); d.setHours(12, 0, 0, 0); for(let i = n - 1; i >= 0; i--){ const x = new Date(d); x.setDate(d.getDate() - i); out.push(dayKey(x)); } return out; }
-const dayOf = k => S.log[k] || {n:0, r:0, sec:0, f:{}};
+function dayOf(k){ // eigene Tage + Tage der anderen Geräte
+  const L = [S.log[k], ...Object.values(S.logAndere || {}).map(l => l[k])].filter(Boolean);
+  if(L.length <= 1) return L[0] || {n:0, r:0, sec:0, f:{}};
+  const D = {n:0, r:0, sec:0, f:{}};
+  for(const x of L){ D.n += x.n || 0; D.r += x.r || 0; D.sec += x.sec || 0; for(const [fk, v] of Object.entries(x.f || {})){ const F = D.f[fk] || (D.f[fk] = {n:0, r:0}); F.n += v.n; F.r += v.r; } }
+  return D;
+}
+const alleTage = () => [...new Set([S.log, ...Object.values(S.logAndere || {})].flatMap(Object.keys))];
 function streak(){
   const d = new Date(); d.setHours(12, 0, 0, 0);
   if(!dayOf(dayKey(d)).n) d.setDate(d.getDate() - 1);
@@ -1042,7 +1150,7 @@ function heatmap(){
   // letzte 12 Wochen, Zeilen = Wochen (Mo–So)
   const d = new Date(); d.setHours(12, 0, 0, 0);
   const wd = (d.getDay() + 6) % 7; const start = new Date(d); start.setDate(d.getDate() - wd - 7 * 11);
-  const max = Math.max(1, ...Object.values(S.log).map(x => x.n || 0));
+  const max = Math.max(1, ...alleTage().map(k => dayOf(k).n));
   let cells = '';
   for(let i = 0; i < 84; i++){
     const x = new Date(start); x.setDate(start.getDate() + i); const k = dayKey(x), n = dayOf(k).n;
@@ -1091,7 +1199,7 @@ VIEWS.statistik = () => {
   h += `<h3>Prüfungen</h3><div class="card">${PL.length ? PL.map(p => { const d = new Date(p.t), f = IDX.faecher[p.fach];
       return `<div class="minirow"><span class="${p.bestanden ? 'ok-c' : 'bad-c'}">${p.bestanden ? '✓' : '✗'}</span><span class="grow">${esc(f ? f.name : p.fach)}<div class="mute small">${fmtTag(dayKey(d))} · ${p.r}/${p.n} · ${Math.floor(p.dauer / 60)} min</div></span><b>${p.pct} %</b></div>`; }).join('')
     : `<div class="mute small">Noch keine Prüfungssimulation gemacht.</div>`}</div>`;
-  if(!Object.keys(S.log).length) h += `<p class="mute small" style="text-align:center">Die Statistik füllt sich, sobald du Fragen beantwortest.</p>`;
+  if(!alleTage().length) h += `<p class="mute small" style="text-align:center">Die Statistik füllt sich, sobald du Fragen beantwortest.</p>`;
   app.innerHTML = h;
 };
 
@@ -1121,6 +1229,7 @@ VIEWS.einst = () => {
     <div class="set" style="flex-wrap:wrap"><div class="lab">Schriftgröße</div>${seg('schrift', [[1, 'Normal'], [1.12, 'Groß'], [1.25, 'Sehr groß']])}</div>
   </div>`;
   const ls = S.letzteSicherung ? new Date(S.letzteSicherung) : null;
+  h += `<h3>Geräte-Abgleich</h3><div class="card" style="padding-top:0;padding-bottom:0"><div class="link" data-act="go" data-v="sync"><span class="lab">Abgleich über GitHub<div class="mute small">${syStatusText()}</div></span><span class="mute">›</span></div></div>`;
   h += `<h3>Sicherung</h3><div class="card" style="padding-top:2px">
     <div class="set" style="flex-wrap:wrap"><div class="lab">Erinnerung<small>${ls ? `letzte Sicherung: ${fmtTag(dayKey(ls))}` : 'noch keine Sicherung'}</small></div>${seg('sicherungTage', [[0, 'Aus'], [7, 'Wöchentlich'], [14, '2 Wochen']])}</div>
     <p class="mute small">Speichert alles (Pakete, Lernstand, Statistik, Einstellungen) in <b>${SICH_NAME}</b>. Speicher sie immer im selben Ordner und wähle „Ersetzen“, dann bleibt es bei einer Datei.</p>
@@ -1157,11 +1266,15 @@ const ACT = {
   lernen: d => { const ids = scopeIds(d).map((id, n) => [id, n]).sort((a, b) => RANK[st(a[0])] - RANK[st(b[0])] || a[1] - b[1]).map(x => x[0]); startQuiz('lernen', runde(ids), scopeTitle(d)); },
   wdh: d => { const ids = unsicher(scopeIds(d)); const g = ['rot','faellig','gelb','neu'].flatMap(k => shuffle(ids.filter(i => st(i) === k))); startQuiz('wdh', runde(g), 'Wiederholen · ' + scopeTitle(d)); },
   tab: d => tab(d.v),
+  sySpeichern: () => { SY.repo = $('#syRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, ''); SY.token = $('#syToken').value.trim(); SY.fehler = ''; SY.last = 0; sySave();
+    if(!/^[\w.-]+\/[\w.-]+$/.test(SY.repo) || !SY.token){ toast('Bitte Repository (benutzer/name) und Token eintragen.'); return; } abgleichen(true); render(); },
+  syJetzt: () => abgleichen(true),
+  syAus: async () => { if(await ask('Abgleich auf diesem Gerät ausschalten? Die Daten bei GitHub und hier bleiben erhalten.', 'Trennen')){ SY.repo = ''; SY.token = ''; SY.fehler = ''; sySave(); render(); } },
   claudeZeig: () => modal(`<h2>Auftrag für Claude</h2><p class="mute small">Funktioniert mit jedem Claude-Abo, auch kostenlos. Falls das Eingabefeld leer bleibt: einfach einfügen.</p><textarea id="claudeTxt" readonly style="min-height:260px">${esc(claudeAuftrag())}</textarea>
     <div class="row end" style="margin-top:8px"><button class="btn sec" data-act="copy" data-src="claudeTxt">Kopieren</button><button class="btn" data-act="closeModal">Schließen</button></div>`),
   schwach: () => { const F = IDX.faecher[V.k], W = schwach(F); const ids = W.flatMap(x => x.offen.sort((a, b) => RANK[st(a)] - RANK[st(b)]));
     startQuiz('wdh', ids.slice(0, S.einst.runde || 30), 'Schwachstellen · ' + F.name); },
-  terminDel: d => { delete S.termine[d.k]; save(); render(); },
+  terminDel: d => { delete S.termine[d.k]; S.termineT[d.k] = Date.now(); save(); render(); },
   suchF: d => { SUCH.f = d.v; render(); },
   suchFach: d => { SUCH.fach = d.v; render(); },
   suchZeig: d => { const it = newItem(d.id); it.rev = true; it.ok = true;
@@ -1202,9 +1315,9 @@ const ACT = {
     const ex = S.meld.find(x => x.id === d.id);
     if(ex){ ex.notiz = n; ex.t = Date.now(); } else S.meld.push({id:d.id, notiz:n, paket:m.paket, version:m.version, t:Date.now()});
     save(); closeModal(); toast('Gemeldet. Liste unter ⚑.'); if(V.name !== 'quiz' || !Q || !Q.done) render(); },
-  meldRemove: d => { S.meld = S.meld.filter(x => x.id !== d.id); save(); closeModal(); render(); },
-  meldDel: d => { S.meld.splice(+d.i, 1); save(); render(); },
-  meldClear: async () => { if(await ask('Alle Meldungen löschen?', 'Löschen', true)){ S.meld = []; save(); render(); } },
+  meldRemove: d => { S.meld = S.meld.filter(x => x.id !== d.id); S.meldWeg[d.id] = Date.now(); save(); closeModal(); render(); },
+  meldDel: d => { const m = S.meld.splice(+d.i, 1)[0]; if(m) S.meldWeg[m.id] = Date.now(); save(); render(); },
+  meldClear: async () => { if(await ask('Alle Meldungen löschen?', 'Löschen', true)){ S.meld.forEach(m => S.meldWeg[m.id] = Date.now()); S.meld = []; save(); render(); } },
   copy: d => copyFrom(d.src),
   shareTxt: async d => { try{ await navigator.share({text: $('#' + d.src).value}); }catch(e){} },
   shareFile: async () => { const text = JSON.stringify(exportObj());
@@ -1223,7 +1336,7 @@ const ACT = {
   impPaste: () => { const t = $('#impTxt').value.trim(); if(t) doImport(t); else toast('Bitte erst Text einfügen oder Datei wählen.'); },
   pastePaket: async () => { const t = $('#pasteJson').value.trim(); if(!t){ toast('Bitte erst JSON einfügen.'); return; } const r = await ladePaketText(t, 'Eingefügtes Paket'); zeigeLadeErgebnis(r.html, r.k); },
   delPaket: async d => { if(await ask(`Paket „${d.id}“ entfernen? Dein Fortschritt bleibt gespeichert und ist wieder da, wenn du das Paket erneut lädst.`, 'Entfernen', true)){
-      delete S.pakete[d.id]; save(); rebuild(); IDX.faecher[V.k] ? render() : home(); } },
+      delete S.pakete[d.id]; S.geloescht[d.id] = Date.now(); save(); rebuild(); IDX.faecher[V.k] ? render() : home(); } },
   resetFp: async () => { if(await ask('Gesamten Lernfortschritt zurücksetzen? Pakete bleiben erhalten.', 'Zurücksetzen', true)){ S.fp = {}; save(); toast('Fortschritt zurückgesetzt.'); render(); } },
   resetAll: async () => { if(await ask('Alles löschen – Pakete, Fortschritt, Statistik, Einstellungen und Meldungen?', 'Alles löschen', true)){ S = DEF(); save(); applyEinst(); rebuild(); home(); } },
 };
@@ -1241,7 +1354,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target;
-  if(t.dataset.termin !== undefined){ if(t.value) S.termine[t.dataset.termin] = t.value; else delete S.termine[t.dataset.termin]; save(); render(); return; }
+  if(t.dataset.termin !== undefined){ if(t.value) S.termine[t.dataset.termin] = t.value; else delete S.termine[t.dataset.termin]; S.termineT[t.dataset.termin] = Date.now(); save(); render(); return; }
   if(t.dataset.einst){ const v = parseFloat(t.value), [lo, hi] = [+t.min || 0, +t.max || 1e9];
     if(isFinite(v)){ const x = Math.min(hi, Math.max(lo, v));
       if(t.dataset.einst.startsWith('pruef.')) S.pruef[t.dataset.einst.slice(6)] = x; else S.einst[t.dataset.einst] = x;
@@ -1260,6 +1373,9 @@ $('#modal').addEventListener('click', e => { if(e.target.id === 'modal') closeMo
 
 /* ============ Start ============ */
 load(); applyEinst(); rebuild(); render();
+abgleichen();
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && syAktiv() && Date.now() - SY.last > 60000 && !(V.name === 'quiz' && Q && !Q.done)) abgleichen(); else if(document.visibilityState === 'hidden' && syT){ clearTimeout(syT); abgleichen(); } });
+addEventListener('online', () => abgleichen());
 try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyEinst); }catch(e){}
 try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
 try{ if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); }catch(e){}
