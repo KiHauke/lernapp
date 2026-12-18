@@ -1229,6 +1229,12 @@ VIEWS.einst = () => {
     <div class="set" style="flex-wrap:wrap"><div class="lab">Schriftgröße</div>${seg('schrift', [[1, 'Normal'], [1.12, 'Groß'], [1.25, 'Sehr groß']])}</div>
   </div>`;
   const ls = S.letzteSicherung ? new Date(S.letzteSicherung) : null;
+  const PK = Object.values(S.pakete).sort((a, b) => (a.paket.fach || '').localeCompare(b.paket.fach || '', 'de') || a.paket.id.localeCompare(b.paket.id, 'de', {numeric:true}));
+  h += `<h3>Wissenspakete (${PK.length})</h3><div class="card" style="padding-top:0;padding-bottom:0">${PK.map(p => { const P = p.paket, ids = p.fragen.map(q => q.id).filter(id => IDX.fragen[id]), c = counts(ids);
+      return `<div class="set"><div class="lab"><b>${esc(P.titel || P.id)}</b><small>${esc(P.fach || P.fach_kuerzel)} · ${esc(P.id)} · Version ${esc(P.version)} · ${p.fragen.length} Fragen · ${Math.round(c.gruen / (ids.length || 1) * 100)} % sicher${p.geladen ? ` · geladen ${fmtTag(dayKey(new Date(p.geladen)))}` : ''}</small></div><button class="btn ghost sm" data-act="delPaket" data-id="${esc(P.id)}" style="color:var(--rot)">Entfernen</button></div>`; }).join('')
+    || `<div class="set"><div class="lab mute">Noch keine Pakete geladen.</div></div>`}
+    <div class="link" data-act="go" data-v="laden"><span class="lab">+ Wissenspaket laden oder mit Claude erstellen</span><span class="mute">›</span></div></div>
+  <p class="mute small" style="margin-top:-2px">Beim Entfernen bleibt dein Lernstand gespeichert. Lädst du das Paket wieder, ist er sofort wieder da.</p>`;
   h += `<h3>Geräte-Abgleich</h3><div class="card" style="padding-top:0;padding-bottom:0"><div class="link" data-act="go" data-v="sync"><span class="lab">Abgleich über GitHub<div class="mute small">${syStatusText()}</div></span><span class="mute">›</span></div></div>`;
   h += `<h3>Sicherung</h3><div class="card" style="padding-top:2px">
     <div class="set" style="flex-wrap:wrap"><div class="lab">Erinnerung<small>${ls ? `letzte Sicherung: ${fmtTag(dayKey(ls))}` : 'noch keine Sicherung'}</small></div>${seg('sicherungTage', [[0, 'Aus'], [7, 'Wöchentlich'], [14, '2 Wochen']])}</div>
@@ -1336,7 +1342,7 @@ const ACT = {
   impPaste: () => { const t = $('#impTxt').value.trim(); if(t) doImport(t); else toast('Bitte erst Text einfügen oder Datei wählen.'); },
   pastePaket: async () => { const t = $('#pasteJson').value.trim(); if(!t){ toast('Bitte erst JSON einfügen.'); return; } const r = await ladePaketText(t, 'Eingefügtes Paket'); zeigeLadeErgebnis(r.html, r.k); },
   delPaket: async d => { if(await ask(`Paket „${d.id}“ entfernen? Dein Fortschritt bleibt gespeichert und ist wieder da, wenn du das Paket erneut lädst.`, 'Entfernen', true)){
-      delete S.pakete[d.id]; S.geloescht[d.id] = Date.now(); save(); rebuild(); IDX.faecher[V.k] ? render() : home(); } },
+      delete S.pakete[d.id]; S.geloescht[d.id] = Date.now(); save(); rebuild(); (V.name !== 'fach' || IDX.faecher[V.k]) ? render() : home(); } },
   resetFp: async () => { if(await ask('Gesamten Lernfortschritt zurücksetzen? Pakete bleiben erhalten.', 'Zurücksetzen', true)){ S.fp = {}; save(); toast('Fortschritt zurückgesetzt.'); render(); } },
   resetAll: async () => { if(await ask('Alles löschen – Pakete, Fortschritt, Statistik, Einstellungen und Meldungen?', 'Alles löschen', true)){ S = DEF(); save(); applyEinst(); rebuild(); home(); } },
 };
