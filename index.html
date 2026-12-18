@@ -408,13 +408,15 @@ VIEWS.fach = () => {
     }
     h += `</div>`;
   }
-  h += `<h3>Pakete</h3>`;
-  for(const p of F.pakete){
-    h += `<div class="card"><div class="row"><div class="grow"><b>${esc(p.paket.titel || p.paket.id)}</b>
+  const pkOpen = OPEN.has('pakete:' + F.kuerzel);
+  h += `<div class="card"><div class="row tap" data-act="toggle" data-id="pakete:${esc(F.kuerzel)}" style="cursor:pointer"><h2 class="grow">Pakete</h2><span class="mute">${pkOpen ? '▾' : '▸'} ${F.pakete.length}</span></div>`;
+  if(pkOpen) for(const p of F.pakete){
+    h += `<div class="uk"><div class="row"><div class="grow"><b>${esc(p.paket.titel || p.paket.id)}</b>
       <div class="mute small">${esc(p.paket.id)} · Version ${esc(p.paket.version)} · ${p.fragen.length} Fragen</div>
       ${(p.paket.quellen||[]).length ? `<div class="mute small">Quellen: ${p.paket.quellen.map(esc).join('; ')}</div>` : ''}</div>
       <button class="btn ghost sm" data-act="delPaket" data-id="${esc(p.paket.id)}">Entfernen</button></div></div>`;
   }
+  h += `</div>`;
   app.innerHTML = h;
 };
 const OPEN = new Set();
