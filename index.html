@@ -18,7 +18,13 @@
   --okbg:#e6f5ea;--badbg:#fdeaea;--warnbg:#fff4d6;
   --r:14px;--sh:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);
 }
-@media (prefers-color-scheme:dark){:root{
+:root[data-theme=dark]{
+  --bg:#111614;--card:#1a211e;--ink:#e7ece9;--mute:#9aa8a1;--line:#2c3631;
+  --pri:#3fae6a;--pri2:#56c47f;--priInk:#08130d;--soft:#1f2d25;
+  --neu:#4a5650;--okbg:#16301f;--badbg:#3a1a1b;--warnbg:#3a3014;
+  --sh:none;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   --bg:#111614;--card:#1a211e;--ink:#e7ece9;--mute:#9aa8a1;--line:#2c3631;
   --pri:#3fae6a;--pri2:#56c47f;--priInk:#08130d;--soft:#1f2d25;
   --neu:#4a5650;--okbg:#16301f;--badbg:#3a1a1b;--warnbg:#3a3014;
@@ -30,7 +36,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 button{font:inherit;color:inherit;cursor:pointer}
 input,textarea,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 textarea{min-height:110px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
-.wrap{max-width:720px;margin:0 auto;padding:0 14px 40px}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px calc(84px + env(safe-area-inset-bottom));zoom:var(--z,1)}
+.wrap.notabs{padding-bottom:40px}
 .bar-top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px;padding:10px 0 8px;margin-bottom:6px;border-bottom:1px solid var(--line)}
 .bar-top h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ib{border:0;background:transparent;border-radius:10px;padding:8px 10px;font-size:15px;position:relative}
@@ -129,10 +136,55 @@ details summary{cursor:pointer;color:var(--mute);font-size:13.5px}
 label.chk{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:15px}
 label.chk input{width:auto}
 .field{margin:10px 0}.field label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+/* Tab-Leiste */
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#tabs.off{display:none}
+#tabs .in{display:flex;width:100%;max-width:720px}
+#tabs button{flex:1;border:0;background:transparent;padding:8px 4px 9px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--mute)}
+#tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabs button.on{color:var(--pri);font-weight:600}
+/* Statistik */
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
+@media (min-width:560px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:12px}
+.kpi .v{font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12.5px;color:var(--mute);margin-top:2px}
+.kpi .pb{height:6px;border-radius:4px;background:var(--line);margin-top:8px;overflow:hidden}
+.kpi .pb i{display:block;height:100%;background:var(--pri)}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:8px;padding:6px 12px;font-size:14px;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
+.chart{position:relative;margin-top:10px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .ax{font-size:10.5px;fill:var(--mute)}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .goal{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:6 4}
+.chart .hit{fill:transparent;cursor:pointer}
+.chart .hit:hover+g rect,.chart g.sel rect{opacity:.8}
+.legend .goal-l::before{width:14px;height:0;border-radius:0;border-top:1.5px dashed var(--mute);background:none;vertical-align:middle}
+.ctip{min-height:20px;font-size:13px;color:var(--mute);margin-top:6px}
+.ctip b{color:var(--ink)}
+.minirow{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.minirow:last-child{border-bottom:0}
+.heat{display:grid;grid-template-columns:22px repeat(12,1fr);grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:3px;margin-top:10px;max-width:420px}
+.heat span{font-size:10px;color:var(--mute);line-height:1;align-self:center}
+.heat i{aspect-ratio:1;border-radius:4px;background:var(--line);display:block}
+/* Einstellungen */
+.set{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.set:last-child{border-bottom:0}
+.set .lab{flex:1}
+.set .lab small{display:block;color:var(--mute);font-size:12.5px}
+.set input[type=number]{width:84px;text-align:right}
+.sw{position:relative;width:48px;height:28px;flex:0 0 48px;border-radius:16px;background:var(--neu);border:0;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.sw.on{background:var(--pri)}.sw.on::after{left:23px}
+.link{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.link:last-child{border-bottom:0}
+.link .lab{flex:1}
 /* Modal + Toast */
 #modal{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}
 #modal.on{display:flex}
-.mbox{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.mbox{zoom:var(--z,1);background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 @media (min-width:760px){#modal{align-items:center}.mbox{border-radius:18px}}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
@@ -140,24 +192,34 @@ label.chk input{width:auto}
 </head>
 <body>
 <div class="wrap" id="app"></div>
+<nav id="tabs"><div class="in"></div></nav>
 <div id="modal"><div class="mbox" id="mbox"></div></div>
 <div id="toast"></div>
 <script>
 'use strict';
 /* ============ Speicher ============ */
 const KEY = 'lernapp.v1';
-const DEF = () => ({pakete:{}, fp:{}, meld:[], pruef:{anzahl:20, minuten:30, grenze:50}});
+const EINST_DEF = () => ({theme:'auto', schrift:1, tagesziel:20, runde:0, sicherAb:2, autoWeiter:false});
+const DEF = () => ({pakete:{}, fp:{}, meld:[], pruef:{anzahl:20, minuten:30, grenze:50}, einst:EINST_DEF(), log:{}, pruefLog:[]});
 let S = DEF();
 let storageOK = true;
 function load(){
   try{
     const raw = localStorage.getItem(KEY);
-    if(raw){ const o = JSON.parse(raw); S = Object.assign(DEF(), o); }
+    if(raw){ const o = JSON.parse(raw); S = Object.assign(DEF(), o); S.einst = Object.assign(EINST_DEF(), o.einst || {}); }
   }catch(e){ storageOK = false; }
 }
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(S)); storageOK = true; }
   catch(e){ storageOK = false; toast('Speichern nicht möglich – bitte Fortschritt exportieren.'); }
+}
+
+function applyEinst(){
+  const E = S.einst, r = document.documentElement;
+  if(E.theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', E.theme);
+  r.style.setProperty('--z', E.schrift || 1);
+  const dark = E.theme === 'dark' || (E.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = dark ? '#111614' : '#14532d';
 }
 
 /* ============ Hilfen ============ */
@@ -223,8 +285,17 @@ const katIds = K => K.uks.flatMap(u => u.ids);
 /* ============ Status ============ */
 // neu = nie beantwortet, rot = zuletzt falsch, gelb = zuletzt richtig, gruen = 2x richtig in Folge (sicher)
 const ST = {gruen:{l:'sicher', c:'var(--gruen)'}, gelb:{l:'1× richtig', c:'var(--gelb)'}, rot:{l:'falsch', c:'var(--rot)'}, neu:{l:'neu', c:'var(--neu)'}};
-function st(id){ const p = S.fp[id]; if(!p) return 'neu'; if(p.s >= 2) return 'gruen'; return p.l ? 'gelb' : 'rot'; }
-function record(id, ok){
+function st(id){ const p = S.fp[id]; if(!p) return 'neu'; if(p.s >= (S.einst.sicherAb || 2)) return 'gruen'; return p.l ? 'gelb' : 'rot'; }
+/* Lern-Tagebuch: pro Kalendertag Anzahl, richtig, Lernzeit (s), pro Fach */
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function logAnswer(id, ok, sec){
+  const k = dayKey(), D = S.log[k] || (S.log[k] = {n:0, r:0, sec:0, f:{}});
+  D.n++; if(ok) D.r++; D.sec += Math.max(0, Math.round(sec || 0));
+  const fk = (IDX.meta[id] || {}).fach || '?', F = D.f[fk] || (D.f[fk] = {n:0, r:0});
+  F.n++; if(ok) F.r++;
+}
+function record(id, ok, sec){
+  logAnswer(id, ok, sec);
   const p = S.fp[id] || {s:0, r:0, f:0};
   p.s = ok ? (p.s||0) + 1 : 0; p.l = ok ? 1 : 0;
   if(ok) p.r = (p.r||0) + 1; else p.f = (p.f||0) + 1;
@@ -241,6 +312,18 @@ const unsicher = ids => ids.filter(i => st(i) !== 'gruen');
 
 /* ============ Navigation ============ */
 let V = {name:'home'}; const STACK = [];
+const TAB_OF = {home:'home', fach:'home', laden:'home', quiz:null, statistik:'statistik', einst:'einst', daten:'einst', meld:'einst'};
+const TABS = [
+  ['home', 'Lernen', '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/>'],
+  ['statistik', 'Statistik', '<path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16v-8"/>'],
+  ['einst', 'Einstellungen', '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'],
+];
+function renderTabs(){
+  const cur = TAB_OF[V.name] === undefined ? 'home' : TAB_OF[V.name], nav = $('#tabs');
+  nav.classList.toggle('off', cur === null); app.classList.toggle('notabs', cur === null);
+  nav.firstElementChild.innerHTML = TABS.map(([v, l, svg]) => `<button class="${cur === v ? 'on' : ''}" data-act="tab" data-v="${v}" aria-label="${l}"><svg viewBox="0 0 24 24">${svg}</svg>${l}</button>`).join('');
+}
+function tab(v){ STACK.length = 0; V = {name:v}; render(); window.scrollTo(0,0); }
 function go(name, p={}){ STACK.push(V); V = Object.assign({name}, p); render(); window.scrollTo(0,0); }
 function back(){ V = STACK.pop() || {name:'home'}; render(); window.scrollTo(0,0); }
 function home(){ STACK.length = 0; V = {name:'home'}; render(); window.scrollTo(0,0); }
@@ -250,14 +333,13 @@ function topbar(title, opts={}){
   return `<div class="bar-top">
     ${opts.noBack ? '' : `<button class="ib" data-act="${opts.backAct || 'back'}" aria-label="Zurück">←</button>`}
     <h1>${esc(title)}</h1>
-    ${opts.right ?? `<button class="ib" data-act="go" data-v="meld" aria-label="Gemeldete Fragen">⚑${n ? `<span class="dot-badge">${n}</span>` : ''}</button>
-    <button class="ib" data-act="go" data-v="daten" aria-label="Daten">⋯</button>`}
+    ${opts.right ?? `<button class="ib" data-act="go" data-v="meld" aria-label="Gemeldete Fragen">⚑${n ? `<span class="dot-badge">${n}</span>` : ''}</button>`}
   </div>`;
 }
 
 /* ============ Views ============ */
 const VIEWS = {};
-function render(){ clearInterval(timerI); (VIEWS[V.name] || VIEWS.home)(); }
+function render(){ clearInterval(timerI); clearTimeout(autoT); (VIEWS[V.name] || VIEWS.home)(); renderTabs(); }
 const app = $('#app');
 
 VIEWS.home = () => {
@@ -267,6 +349,7 @@ VIEWS.home = () => {
   if(!F.length){
     h += `<div class="empty"><div style="font-size:42px">📚</div><p>Noch kein Wissenspaket geladen.</p><button class="btn" data-act="go" data-v="laden">Wissenspaket laden</button></div>`;
   } else {
+    h += heuteCard();
     h += `<h3>Fächer</h3>`;
     for(const f of F){
       const c = counts(f.ids);
@@ -476,6 +559,7 @@ function startQuiz(mode, ids, title, extra={}){
   go('quiz');
 }
 const RANK = {rot:0, neu:1, gelb:2, gruen:3};
+const runde = ids => S.einst.runde > 0 ? ids.slice(0, S.einst.runde) : ids;
 function scopeIds(d){
   const F = IDX.faecher[V.k];
   if(d.scope === 'fach') return F.ids.slice();
@@ -556,6 +640,7 @@ VIEWS.quiz = () => {
   if(!Q){ home(); return; }
   if(Q.done){ return VIEWS.ergebnis(); }
   const it = Q.items[Q.i], q = IDX.fragen[it.id], P = Q.mode === 'pruefung';
+  if(!it.shown) it.shown = Date.now();
   const total = Q.items.length;
   const label = {lernen:'Lernen', wdh:'Wiederholen', pruefung:'Prüfung'}[Q.mode];
   const gem = S.meld.some(m => m.id === it.id);
@@ -570,7 +655,10 @@ VIEWS.quiz = () => {
   h += `<div class="row" style="margin-top:6px"><button class="btn ghost sm" data-act="melden" data-id="${esc(it.id)}">${gem ? '⚑ Gemeldet (bearbeiten)' : '⚑ Frage melden'}</button></div>`;
   app.innerHTML = h;
   if(P){ tick(); timerI = setInterval(tick, 1000); }
+  if(!P && it.rev && it.ok && S.einst.autoWeiter && !it.autoDone){ it.autoDone = true; autoT = setTimeout(() => { if(V.name === 'quiz' && Q && Q.items[Q.i] === it) ACT.next(); }, 1300); }
 };
+let autoT = null;
+const antwortSek = it => Math.min(180, (Date.now() - (it.shown || Date.now())) / 1000);
 function tick(){
   const el = $('#timer'); if(!el || !Q) return;
   if(!Q.limit){ const s = Math.floor((Date.now() - Q.start)/1000); el.textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; return; }
@@ -581,13 +669,19 @@ function tick(){
 }
 function finishPruefung(){
   clearInterval(timerI);
+  Q.ende = Date.now();
+  const beantw = Q.items.filter(it => complete(IDX.fragen[it.id], it.a)).length;
+  const proFrage = Math.min(180, (Q.ende - Q.start) / 1000 / Math.max(1, beantw));
   for(const it of Q.items){
     const q = IDX.fragen[it.id];
-    if(complete(q, it.a)){ it.ok = grade(q, it.a); record(it.id, it.ok); }
+    if(complete(q, it.a)){ it.ok = grade(q, it.a); record(it.id, it.ok, proFrage); }
     else { it.ok = false; it.unbeantwortet = true; }
     it.rev = true;
   }
-  Q.ende = Date.now(); Q.done = true; save(); render(); window.scrollTo(0,0);
+  const okN = Q.items.filter(i => i.ok).length, pct = Math.round(okN / Q.items.length * 100);
+  S.pruefLog.push({t:Q.ende, fach:Q.fach, n:Q.items.length, r:okN, pct, bestanden: pct >= Q.grenze, dauer:Math.round((Q.ende - Q.start)/1000)});
+  if(S.pruefLog.length > 200) S.pruefLog = S.pruefLog.slice(-200);
+  Q.done = true; save(); render(); window.scrollTo(0,0);
 }
 function finishLernen(){ Q.done = true; Q.ende = Date.now(); render(); window.scrollTo(0,0); }
 
@@ -695,7 +789,7 @@ VIEWS.daten = () => {
 };
 function exportObj(){
   const mit = $('#mitPaketen') && $('#mitPaketen').checked;
-  const o = {typ: mit ? 'lernapp-backup' : 'lernapp-fortschritt', version:1, exportiert:new Date().toISOString(), fortschritt:S.fp, meldungen:S.meld};
+  const o = {typ: mit ? 'lernapp-backup' : 'lernapp-fortschritt', version:1, exportiert:new Date().toISOString(), fortschritt:S.fp, meldungen:S.meld, statistik:{log:S.log, pruefungen:S.pruefLog}, einstellungen:S.einst};
   if(mit) o.pakete = Object.values(S.pakete);
   return o;
 }
@@ -704,7 +798,12 @@ function importFortschritt(o, replace){
   if(!o || !(o.typ === 'lernapp-fortschritt' || o.typ === 'lernapp-backup') || typeof o.fortschritt !== 'object') throw new Error('Das ist keine Fortschritts-Sicherung dieser App.');
   let nP = 0;
   if(Array.isArray(o.pakete)) for(const p of o.pakete){ const r = normPaket(p); if(r.p){ S.pakete[r.p.paket.id] = r.p; nP++; } }
-  if(replace){ S.fp = {}; S.meld = []; }
+  if(replace){ S.fp = {}; S.meld = []; S.log = {}; S.pruefLog = []; }
+  const st_ = o.statistik || {};
+  for(const [d, v] of Object.entries(st_.log || {})){ if(!S.log[d] || (v.n || 0) > (S.log[d].n || 0)) S.log[d] = v; }
+  for(const x of (st_.pruefungen || [])){ if(!S.pruefLog.some(y => y.t === x.t)) S.pruefLog.push(x); }
+  S.pruefLog.sort((a, b) => a.t - b.t);
+  if(o.einstellungen && replace){ S.einst = Object.assign(EINST_DEF(), o.einstellungen); applyEinst(); }
   let nF = 0;
   for(const [id, p] of Object.entries(o.fortschritt)){ const cur = S.fp[id]; if(!cur || (p.t || 0) > (cur.t || 0)){ S.fp[id] = p; nF++; } }
   for(const m of (o.meldungen || [])){ if(!S.meld.some(x => x.id === m.id)) S.meld.push(m); }
@@ -717,6 +816,153 @@ function doImport(text){
   catch(e){ box.innerHTML = `<div class="msg err">Import fehlgeschlagen: ${esc(e.message)}</div>`; }
 }
 function dateiname(){ const d = new Date(); return `lernapp-${$('#mitPaketen').checked ? 'backup' : 'fortschritt'}-${d.toISOString().slice(0,10)}.json`; }
+
+/* ---------- Statistik ---------- */
+const STAT = {range:7, sel:null};
+const WT = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const keyToDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+function lastDays(n){ const out = [], d = new Date(); d.setHours(12, 0, 0, 0); for(let i = n - 1; i >= 0; i--){ const x = new Date(d); x.setDate(d.getDate() - i); out.push(dayKey(x)); } return out; }
+const dayOf = k => S.log[k] || {n:0, r:0, sec:0, f:{}};
+function streak(){
+  const d = new Date(); d.setHours(12, 0, 0, 0);
+  if(!dayOf(dayKey(d)).n) d.setDate(d.getDate() - 1);
+  let n = 0; while(dayOf(dayKey(d)).n){ n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+const fmtDauer = sec => { const m = Math.round(sec / 60); return m < 60 ? `${m} min` : `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`; };
+const fmtTag = k => { const d = keyToDate(k); return `${WT[d.getDay()]}, ${d.getDate()}.${d.getMonth()+1}.`; };
+
+function heuteCard(){
+  const T = dayOf(dayKey()), ziel = S.einst.tagesziel || 0, sr = streak();
+  const pct = ziel ? Math.min(100, T.n / ziel * 100) : 0;
+  return `<div class="card tap" data-act="tab" data-v="statistik">
+    <div class="row"><b class="grow">Heute</b><span class="mute small">${sr ? `🔥 ${sr} Tag${sr > 1 ? 'e' : ''} in Folge` : 'Starte deine Serie'}</span></div>
+    <div class="row" style="margin-top:4px"><span class="big" style="font-size:28px">${T.n}</span><span class="mute">${ziel ? `/ ${ziel} Fragen` : 'Fragen'}${T.n ? ` · ${Math.round(T.r / T.n * 100)} % richtig` : ''}</span></div>
+    ${ziel ? `<div class="kpi" style="padding:0;border:0;box-shadow:none;background:none"><div class="pb"><i style="width:${pct}%"></i></div></div>` : ''}
+    ${ziel && T.n >= ziel ? `<div class="small ok-c" style="margin-top:6px">✓ Tagesziel erreicht</div>` : ''}
+  </div>`;
+}
+
+function barChart(keys){
+  const W = 340, H = 150, padL = 26, padR = 36, padT = 10, padB = 22;
+  const ziel = S.einst.tagesziel || 0;
+  const maxN = Math.max(ziel, ...keys.map(k => dayOf(k).n), 5);
+  const step = maxN <= 10 ? 5 : maxN <= 40 ? 10 : maxN <= 100 ? 25 : Math.ceil(maxN / 4 / 50) * 50;
+  const top = Math.ceil(maxN / step) * step;
+  const y = v => padT + (H - padT - padB) * (1 - v / top);
+  const slot = (W - padL - padR) / keys.length, bw = Math.min(24, slot * 0.62);
+  let g = '';
+  for(let v = 0; v <= top; v += step) g += `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${padL - 5}" y="${y(v) + 3.5}" text-anchor="end">${v}</text>`;
+  const topPath = (x, y0, w, h) => { const r = Math.min(4, h, w / 2); return `M${x},${y0 + h}V${y0 + r}Q${x},${y0} ${x + r},${y0}H${x + w - r}Q${x + w},${y0} ${x + w},${y0 + r}V${y0 + h}Z`; };
+  keys.forEach((k, i) => {
+    const D = dayOf(k), x = padL + slot * i + (slot - bw) / 2, f = D.n - D.r;
+    let bars = '';
+    if(D.n){
+      const yR = y(D.r), yN = y(D.n), base = y(0);
+      if(f > 0){
+        if(D.r > 0) bars += `<rect x="${x}" y="${yR}" width="${bw}" height="${base - yR}" fill="var(--gruen)"/>`;
+        const hF = Math.max(1, (D.r > 0 ? yR - 2 : base) - yN);
+        bars += `<path d="${topPath(x, yN, bw, hF)}" fill="var(--rot)"/>`;
+      } else bars += `<path d="${topPath(x, yN, bw, base - yN)}" fill="var(--gruen)"/>`;
+    }
+    const d = keyToDate(k), n = keys.length;
+    const lab = n <= 7 ? WT[d.getDay()] : n <= 14 ? WT[d.getDay()].slice(0, 1) : ((i === n - 1 || (n - 1 - i) % 5 === 0) ? `${d.getDate()}.` : '');
+    const isT = i === keys.length - 1;
+    g += `<rect class="hit" data-act="stSel" data-k="${k}" x="${padL + slot * i}" y="${padT}" width="${slot}" height="${H - padT}"/><g class="${STAT.sel === k ? 'sel' : ''}" pointer-events="none">${bars}</g>`;
+    if(lab) g += `<text class="ax" x="${padL + slot * i + slot / 2}" y="${H - 6}" text-anchor="middle" style="${isT ? 'font-weight:700;fill:var(--ink)' : ''}">${lab}</text>`;
+  });
+  if(ziel) g += `<line class="goal" x1="${padL}" x2="${W - padR}" y1="${y(ziel)}" y2="${y(ziel)}" pointer-events="none"/><text class="ax" x="${W - padR + 4}" y="${y(ziel) + 3.5}">Ziel ${ziel}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Beantwortete Fragen pro Tag">${g}</svg>`;
+}
+
+function heatmap(){
+  // letzte 12 Wochen, Zeilen = Wochen (Mo–So)
+  const d = new Date(); d.setHours(12, 0, 0, 0);
+  const wd = (d.getDay() + 6) % 7; const start = new Date(d); start.setDate(d.getDate() - wd - 7 * 11);
+  const max = Math.max(1, ...Object.values(S.log).map(x => x.n || 0));
+  let cells = '';
+  for(let i = 0; i < 84; i++){
+    const x = new Date(start); x.setDate(start.getDate() + i); const k = dayKey(x), n = dayOf(k).n;
+    const fut = x > d;
+    const op = n ? (0.25 + 0.75 * Math.min(1, n / max)).toFixed(2) : 0;
+    cells += `<i title="${fmtTag(k)}: ${n} Fragen" style="${fut ? 'visibility:hidden' : n ? `background:var(--pri);opacity:${op}` : ''}"></i>`;
+  }
+  return `<div class="heat">${['Mo','','Mi','','Fr','','So'].map(t => `<span>${t}</span>`).join('')}${cells}</div>
+    <div class="row mute small" style="margin-top:6px;justify-content:flex-end;gap:4px">weniger <i style="width:11px;height:11px;border-radius:3px;background:var(--line);display:inline-block"></i><i style="width:11px;height:11px;border-radius:3px;background:var(--pri);opacity:.4;display:inline-block"></i><i style="width:11px;height:11px;border-radius:3px;background:var(--pri);display:inline-block"></i> mehr</div>`;
+}
+
+VIEWS.statistik = () => {
+  const keys = lastDays(STAT.range), ziel = S.einst.tagesziel || 0;
+  const T = dayOf(dayKey()), sr = streak();
+  const sum = keys.reduce((a, k) => { const D = dayOf(k); a.n += D.n; a.r += D.r; a.sec += D.sec || 0; if(D.n) a.tage++; if(ziel && D.n >= ziel) a.ziel++; return a; }, {n:0, r:0, sec:0, tage:0, ziel:0});
+  let h = topbar('Statistik', {noBack:true});
+  h += `<div class="kpis">
+    <div class="kpi"><div class="v">${T.n}${ziel ? `<span class="mute" style="font-size:15px;font-weight:600"> / ${ziel}</span>` : ''}</div><div class="l">Fragen heute</div>${ziel ? `<div class="pb"><i style="width:${Math.min(100, T.n / ziel * 100)}%"></i></div>` : ''}</div>
+    <div class="kpi"><div class="v">${sr}${sr ? ' 🔥' : ''}</div><div class="l">Tage in Folge gelernt</div></div>
+    <div class="kpi"><div class="v">${sum.n}</div><div class="l">Fragen in ${STAT.range} Tagen</div></div>
+    <div class="kpi"><div class="v">${sum.n ? Math.round(sum.r / sum.n * 100) + ' %' : '–'}</div><div class="l">richtig beantwortet</div></div>
+  </div>`;
+  const sel = STAT.sel && keys.includes(STAT.sel) ? STAT.sel : keys[keys.length - 1], D = dayOf(sel);
+  h += `<div class="card">
+    <div class="row"><h2 class="grow">Lernverlauf</h2><div class="seg">${[7, 14, 30].map(n => `<button class="${STAT.range === n ? 'on' : ''}" data-act="stRange" data-v="${n}">${n} T</button>`).join('')}</div></div>
+    <div class="legend" style="margin-top:8px"><span style="--c:var(--gruen)">richtig</span><span style="--c:var(--rot)">falsch</span>${ziel ? `<span class="goal-l">Tagesziel</span>` : ''}</div>
+    <div class="chart">${barChart(keys)}</div>
+    <div class="ctip"><b>${sel === dayKey() ? 'Heute' : fmtTag(sel)}:</b> ${D.n ? `${D.n} Fragen · ${D.r} richtig · ${D.n - D.r} falsch · ${fmtDauer(D.sec || 0)}` : 'nicht gelernt'}</div>
+    <div class="mute small" style="margin-top:6px">${sum.tage} von ${STAT.range} Tagen gelernt${ziel ? ` · Ziel an ${sum.ziel} Tagen erreicht` : ''} · Lernzeit ${fmtDauer(sum.sec)}${sum.tage ? ` · Ø ${Math.round(sum.n / sum.tage)} Fragen pro Lerntag` : ''}</div>
+    <details style="margin-top:8px"><summary>Als Tabelle</summary><table class="tbl"><tr><th>Tag</th><th class="n">Fragen</th><th class="n">richtig</th><th class="n">Zeit</th></tr>
+      ${keys.slice().reverse().map(k => { const x = dayOf(k); return `<tr><td>${fmtTag(k)}</td><td class="n">${x.n}</td><td class="n">${x.n ? Math.round(x.r / x.n * 100) + ' %' : '–'}</td><td class="n">${x.n ? fmtDauer(x.sec || 0) : '–'}</td></tr>`; }).join('')}</table></details>
+  </div>`;
+  h += `<div class="card"><h2>Lernkalender</h2><div class="mute small">Letzte 12 Wochen · jede Spalte eine Woche</div>${heatmap()}</div>`;
+  // pro Fach
+  const F = Object.values(IDX.faecher).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  if(F.length){
+    h += `<h3>Fächer</h3><div class="card">${F.map(f => {
+      const z = keys.reduce((a, k) => { const x = dayOf(k).f[f.kuerzel]; if(x){ a.n += x.n; a.r += x.r; } return a; }, {n:0, r:0});
+      const c = counts(f.ids);
+      return `<div class="minirow" style="display:block"><div class="row"><b class="grow">${esc(f.name)}</b><span class="mute small">${Math.round(c.gruen / (f.ids.length || 1) * 100)} % sicher</span></div>
+        <div class="mute small">${z.n ? `${z.n} Fragen in ${STAT.range} Tagen · ${Math.round(z.r / z.n * 100)} % richtig` : `in ${STAT.range} Tagen nicht gelernt`}</div>${pbar(f.ids, false)}</div>`;
+    }).join('')}</div>`;
+  }
+  // Prüfungen
+  const PL = S.pruefLog.slice(-8).reverse();
+  h += `<h3>Prüfungen</h3><div class="card">${PL.length ? PL.map(p => { const d = new Date(p.t), f = IDX.faecher[p.fach];
+      return `<div class="minirow"><span class="${p.bestanden ? 'ok-c' : 'bad-c'}">${p.bestanden ? '✓' : '✗'}</span><span class="grow">${esc(f ? f.name : p.fach)}<div class="mute small">${fmtTag(dayKey(d))} · ${p.r}/${p.n} · ${Math.floor(p.dauer / 60)} min</div></span><b>${p.pct} %</b></div>`; }).join('')
+    : `<div class="mute small">Noch keine Prüfungssimulation gemacht.</div>`}</div>`;
+  if(!Object.keys(S.log).length) h += `<p class="mute small" style="text-align:center">Die Statistik füllt sich, sobald du Fragen beantwortest.</p>`;
+  app.innerHTML = h;
+};
+
+/* ---------- Einstellungen ---------- */
+VIEWS.einst = () => {
+  const E = S.einst, P = S.pruef;
+  const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${E[k] === v ? 'on' : ''}" data-act="set" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const sw = k => `<button class="sw ${E[k] ? 'on' : ''}" data-act="toggleSet" data-k="${k}" role="switch" aria-checked="${!!E[k]}"></button>`;
+  const num = (k, v, min, max) => `<input type="number" inputmode="numeric" data-einst="${k}" min="${min}" max="${max}" value="${v}">`;
+  const nM = S.meld.length;
+  let h = topbar('Einstellungen', {noBack:true, right:''});
+  h += `<h3>Lernen</h3><div class="card" style="padding-top:2px;padding-bottom:2px">
+    <div class="set"><div class="lab">Tagesziel<small>Fragen pro Tag (0 = kein Ziel)</small></div>${num('tagesziel', E.tagesziel, 0, 500)}</div>
+    <div class="set" style="flex-wrap:wrap"><div class="lab">Fragen pro Runde<small>beim Lernen und Wiederholen</small></div>${seg('runde', [[0, 'Alle'], [10, '10'], [20, '20'], [50, '50']])}</div>
+    <div class="set" style="flex-wrap:wrap"><div class="lab">„Sicher“ ab<small>so oft in Folge richtig</small></div>${seg('sicherAb', [[2, '2×'], [3, '3×']])}</div>
+    <div class="set"><div class="lab">Automatisch weiter<small>nach einer richtigen Antwort</small></div>${sw('autoWeiter')}</div>
+  </div>`;
+  h += `<h3>Prüfungssimulation (Standard)</h3><div class="card" style="padding-top:2px;padding-bottom:2px">
+    <div class="set"><div class="lab">Anzahl Fragen</div>${num('pruef.anzahl', P.anzahl, 1, 500)}</div>
+    <div class="set"><div class="lab">Zeit in Minuten<small>0 = ohne Zeitlimit</small></div>${num('pruef.minuten', P.minuten, 0, 600)}</div>
+    <div class="set"><div class="lab">Bestanden ab<small>Prozent richtig</small></div>${num('pruef.grenze', P.grenze, 0, 100)}</div>
+  </div>`;
+  h += `<h3>Darstellung</h3><div class="card" style="padding-top:2px;padding-bottom:2px">
+    <div class="set" style="flex-wrap:wrap"><div class="lab">Design</div>${seg('theme', [['auto', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']])}</div>
+    <div class="set" style="flex-wrap:wrap"><div class="lab">Schriftgröße</div>${seg('schrift', [[1, 'Normal'], [1.12, 'Groß'], [1.25, 'Sehr groß']])}</div>
+  </div>`;
+  h += `<h3>Daten</h3><div class="card" style="padding-top:0;padding-bottom:0">
+    <div class="link" data-act="go" data-v="daten"><span class="lab">Daten &amp; Sicherung<div class="mute small">Export, Import, Umzug auf ein anderes Gerät</div></span><span class="mute">›</span></div>
+    <div class="link" data-act="go" data-v="meld"><span class="lab">Gemeldete Fragen${nM ? ` <span class="tag warn">${nM}</span>` : ''}</span><span class="mute">›</span></div>
+    <div class="link" data-act="resetLog"><span class="lab" style="color:var(--rot)">Statistik zurücksetzen</span></div>
+  </div>
+  <p class="mute small" style="text-align:center;margin-top:16px">Lern-App · alle Daten nur auf diesem Gerät${storageOK ? '' : ' (Speicher nicht verfügbar!)'}</p>`;
+  app.innerHTML = h;
+};
 
 /* ---------- Modal ---------- */
 let askRes = null;
@@ -738,8 +984,15 @@ async function copyFrom(id){
 const ACT = {
   back, go: d => go(d.v, d.k ? {k:d.k} : {}),
   toggle: d => { OPEN.has(d.id) ? OPEN.delete(d.id) : OPEN.add(d.id); render(); },
-  lernen: d => { const ids = scopeIds(d).map((id, n) => [id, n]).sort((a, b) => RANK[st(a[0])] - RANK[st(b[0])] || a[1] - b[1]).map(x => x[0]); startQuiz('lernen', ids, scopeTitle(d)); },
-  wdh: d => { const ids = unsicher(scopeIds(d)); const g = ['rot','gelb','neu'].flatMap(k => shuffle(ids.filter(i => st(i) === k))); startQuiz('wdh', g, 'Wiederholen · ' + scopeTitle(d)); },
+  lernen: d => { const ids = scopeIds(d).map((id, n) => [id, n]).sort((a, b) => RANK[st(a[0])] - RANK[st(b[0])] || a[1] - b[1]).map(x => x[0]); startQuiz('lernen', runde(ids), scopeTitle(d)); },
+  wdh: d => { const ids = unsicher(scopeIds(d)); const g = ['rot','gelb','neu'].flatMap(k => shuffle(ids.filter(i => st(i) === k))); startQuiz('wdh', runde(g), 'Wiederholen · ' + scopeTitle(d)); },
+  tab: d => tab(d.v),
+  stRange: d => { STAT.range = +d.v; STAT.sel = null; render(); },
+  stSel: d => { STAT.sel = STAT.sel === d.k ? null : d.k; render(); },
+  set: d => { let v = d.v; if(v === 'true') v = true; else if(v === 'false') v = false; else if(!isNaN(+v)) v = +v;
+    S.einst[d.k] = v; save(); applyEinst(); render(); },
+  toggleSet: d => { S.einst[d.k] = !S.einst[d.k]; save(); render(); },
+  resetLog: async () => { if(await ask('Statistik (Lerntage und Prüfungsverlauf) löschen? Dein Lernstand pro Frage bleibt erhalten.', 'Löschen', true)){ S.log = {}; S.pruefLog = []; save(); toast('Statistik gelöscht.'); render(); } },
   pruefSetup, pruefStart, closeModal,
   askYes: () => { const r = askRes; askRes = null; closeModal(); r && r(true); },
   opt: d => { const it = Q.items[Q.i], q = IDX.fragen[it.id], i = +d.i;
@@ -748,7 +1001,7 @@ const ACT = {
   zuo: d => { const it = Q.items[Q.i], e = +d.e, c = +d.c; if(it.a.m[e] === c) delete it.a.m[e]; else it.a.m[e] = c; render(); },
   mv: d => { const o = Q.items[Q.i].a.o, p = +d.p, t = p + (+d.d); [o[p], o[t]] = [o[t], o[p]]; render(); },
   check: () => { const it = Q.items[Q.i], q = IDX.fragen[it.id]; if(!complete(q, it.a)) return;
-    it.ok = grade(q, it.a); it.rev = true; record(it.id, it.ok); save();
+    it.ok = grade(q, it.a); it.rev = true; record(it.id, it.ok, antwortSek(it)); save();
     if(Q.mode === 'wdh' && !it.ok){ const later = Q.items.slice(Q.i + 1).some(x => x.id === it.id); if(!later){ Q.items.splice(Math.min(Q.items.length, Q.i + 4), 0, newItem(it.id)); } }
     render(); const fb = document.querySelector('.fb'); fb && fb.scrollIntoView({behavior:'smooth', block:'nearest'}); },
   next: () => { if(Q.i < Q.items.length - 1){ Q.i++; render(); window.scrollTo(0,0); } else finishLernen(); },
@@ -790,7 +1043,7 @@ const ACT = {
   delPaket: async d => { if(await ask(`Paket „${d.id}“ entfernen? Dein Fortschritt bleibt gespeichert und ist wieder da, wenn du das Paket erneut lädst.`, 'Entfernen', true)){
       delete S.pakete[d.id]; save(); rebuild(); IDX.faecher[V.k] ? render() : home(); } },
   resetFp: async () => { if(await ask('Gesamten Lernfortschritt zurücksetzen? Pakete bleiben erhalten.', 'Zurücksetzen', true)){ S.fp = {}; save(); toast('Fortschritt zurückgesetzt.'); render(); } },
-  resetAll: async () => { if(await ask('Alles löschen – Pakete, Fortschritt und Meldungen?', 'Alles löschen', true)){ S = DEF(); save(); rebuild(); home(); } },
+  resetAll: async () => { if(await ask('Alles löschen – Pakete, Fortschritt, Statistik, Einstellungen und Meldungen?', 'Alles löschen', true)){ S = DEF(); save(); applyEinst(); rebuild(); home(); } },
 };
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if(!t) return;
@@ -803,7 +1056,12 @@ document.addEventListener('input', e => {
   if(e.target.dataset.inp === 'zahl' && Q){ const it = Q.items[Q.i]; it.a.v = e.target.value; const b = $('#mainBtn'); if(b && b.dataset.act === 'check') b.disabled = !complete(IDX.fragen[it.id], it.a); }
 });
 document.addEventListener('change', async e => {
-  const t = e.target; if(!t.dataset.file || !t.files.length) return;
+  const t = e.target;
+  if(t.dataset.einst){ const v = parseFloat(t.value), [lo, hi] = [+t.min || 0, +t.max || 1e9];
+    if(isFinite(v)){ const x = Math.min(hi, Math.max(lo, v));
+      if(t.dataset.einst.startsWith('pruef.')) S.pruef[t.dataset.einst.slice(6)] = x; else S.einst[t.dataset.einst] = x;
+      t.value = x; save(); toast('Gespeichert.'); if(V.name !== 'einst') render(); } return; }
+  if(!t.dataset.file || !t.files.length) return;
   if(t.dataset.file === 'paket') await ladeDateien([...t.files]);
   else doImport(await t.files[0].text());
   t.value = '';
@@ -816,7 +1074,8 @@ document.addEventListener('keydown', e => {
 $('#modal').addEventListener('click', e => { if(e.target.id === 'modal') closeModal(); });
 
 /* ============ Start ============ */
-load(); rebuild(); render();
+load(); applyEinst(); rebuild(); render();
+try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyEinst); }catch(e){}
 try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
 try{ if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); }catch(e){}
 </script>
