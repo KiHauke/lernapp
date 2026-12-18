@@ -201,7 +201,7 @@ mark{background:var(--warnbg);color:inherit;border-radius:3px;padding:0 1px}
 /* ============ Speicher ============ */
 const KEY = 'lernapp.v1';
 const EINST_DEF = () => ({theme:'auto', schrift:1, tagesziel:20, runde:0, sicherAb:2, autoWeiter:false, zeitplan:true, zielAuto:true, sicherungTage:7});
-const DEF = () => ({pakete:{}, fp:{}, meld:[], pruef:{anzahl:20, minuten:30, grenze:50}, einst:EINST_DEF(), log:{}, pruefLog:[], termine:{}, letzteSicherung:0, logAndere:{}, geloescht:{}, meldWeg:{}, termineT:{}});
+const DEF = () => ({pakete:{}, fp:{}, meld:[], pruef:{anzahl:20, minuten:30, grenze:50}, einst:EINST_DEF(), log:{}, pruefLog:[], termine:{}, letzteSicherung:0, logAndere:{}, geloescht:{}, meldWeg:{}, termineT:{}, einstT:0});
 let S = DEF();
 let storageOK = true;
 function load(){
@@ -741,7 +741,7 @@ function pruefStart(){
   const F = IDX.faecher[V.k];
   const kats = [...document.querySelectorAll('.pK:checked')].map(x => x.value);
   const n = Math.max(1, parseInt($('#pA').value) || 20), min = Math.max(0, parseFloat($('#pM').value) || 0), g = Math.min(100, Math.max(0, parseFloat($('#pG').value) || 0));
-  S.pruef = {anzahl:n, minuten:min, grenze:g}; save();
+  S.pruef = {anzahl:n, minuten:min, grenze:g}; S.einstT = Date.now(); save();
   const buckets = F.kats.filter(K => kats.includes(K.id)).flatMap(K => K.uks).map(U => shuffle(U.ids)).filter(b => b.length);
   const pick = []; let bs = shuffle(buckets);
   while(pick.length < n && bs.some(b => b.length)){ for(const b of bs){ if(b.length && pick.length < n) pick.push(b.shift()); } }
@@ -1030,11 +1030,12 @@ function syZusammenfuehren(R){
     const rt = (R.termineT || {})[k] || 0, lt = S.termineT[k] || 0;
     if(rt > lt || (!lt && !(k in S.termine))){ if((R.termine || {})[k]) S.termine[k] = R.termine[k]; else delete S.termine[k]; S.termineT[k] = rt; } }
   if((R.letzteSicherung || 0) > (S.letzteSicherung || 0)) S.letzteSicherung = R.letzteSicherung;
+  if(R.einst && (R.einstT || 0) > (S.einstT || 0)){ S.einst = Object.assign(EINST_DEF(), R.einst); if(R.pruef) S.pruef = Object.assign({}, S.pruef, R.pruef); S.einstT = R.einstT; applyEinst(); }
 }
 function syPaket(R){
   const logs = Object.assign({}, (R && R.logs) || {}, S.logAndere, {[SY.dev]: S.log});
   return {typ:'lernapp-stand', version:1, geaendert:Date.now(), fp:S.fp, pakete:Object.values(S.pakete), geloescht:S.geloescht,
-    logs, pruefLog:S.pruefLog, meld:S.meld, meldWeg:S.meldWeg, termine:S.termine, termineT:S.termineT, letzteSicherung:S.letzteSicherung};
+    logs, pruefLog:S.pruefLog, meld:S.meld, meldWeg:S.meldWeg, termine:S.termine, termineT:S.termineT, einst:S.einst, pruef:S.pruef, einstT:S.einstT, letzteSicherung:S.letzteSicherung};
 }
 async function abgleichen(laut){
   if(!syAktiv() || syLaeuft) return; if(!navigator.onLine){ if(laut) toast('Offline – Abgleich später.'); return; }
@@ -1064,7 +1065,7 @@ function syStatusText(){
 }
 VIEWS.sync = () => {
   let h = topbar('Geräte-Abgleich', {right:''});
-  h += `<div class="card"><p class="mute small" style="margin-top:0">Gleicht Lernstand, Statistik, Pakete, Prüfungstermine und Meldungen automatisch zwischen deinen Geräten ab: beim Öffnen der App, nach dem Lernen und mit dem Knopf unten. Die Daten liegen in einem <b>privaten</b> GitHub-Repository, das nur du sehen kannst. Wer die App von dir bekommt, trägt hier sein eigenes Repository ein und hat seine eigenen Daten.</p>
+  h += `<div class="card"><p class="mute small" style="margin-top:0">Gleicht Lernstand, Statistik, Pakete, Prüfungstermine, Einstellungen und Meldungen automatisch zwischen deinen Geräten ab: beim Öffnen der App, nach dem Lernen und mit dem Knopf unten. Die Daten liegen in einem <b>privaten</b> GitHub-Repository, das nur du sehen kannst. Wer die App von dir bekommt, trägt hier sein eigenes Repository ein und hat seine eigenen Daten.</p>
     <div class="field"><label>Repository (benutzer/name)</label><input id="syRepo" placeholder="z. B. maxmuster/lernapp-daten" value="${esc(SY.repo)}" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
     <div class="field"><label>Zugangs-Token</label><input id="syToken" type="password" placeholder="github_pat_…" value="${esc(SY.token)}" autocomplete="off"></div>
     <div class="mute small" id="syStatus" style="margin:4px 0 10px">${syStatusText()}</div>
@@ -1291,8 +1292,8 @@ const ACT = {
   stRange: d => { STAT.range = +d.v; STAT.sel = null; render(); },
   stSel: d => { STAT.sel = STAT.sel === d.k ? null : d.k; render(); },
   set: d => { let v = d.v; if(v === 'true') v = true; else if(v === 'false') v = false; else if(!isNaN(+v)) v = +v;
-    S.einst[d.k] = v; save(); applyEinst(); render(); },
-  toggleSet: d => { S.einst[d.k] = !S.einst[d.k]; save(); render(); },
+    S.einst[d.k] = v; S.einstT = Date.now(); save(); applyEinst(); render(); },
+  toggleSet: d => { S.einst[d.k] = !S.einst[d.k]; S.einstT = Date.now(); save(); render(); },
   resetLog: async () => { if(await ask('Statistik (Lerntage und Prüfungsverlauf) löschen? Dein Lernstand pro Frage bleibt erhalten.', 'Löschen', true)){ S.log = {}; S.pruefLog = []; save(); toast('Statistik gelöscht.'); render(); } },
   pruefSetup, pruefStart, closeModal,
   askYes: () => { const r = askRes; askRes = null; closeModal(); r && r(true); },
@@ -1364,7 +1365,7 @@ document.addEventListener('change', async e => {
   if(t.dataset.einst){ const v = parseFloat(t.value), [lo, hi] = [+t.min || 0, +t.max || 1e9];
     if(isFinite(v)){ const x = Math.min(hi, Math.max(lo, v));
       if(t.dataset.einst.startsWith('pruef.')) S.pruef[t.dataset.einst.slice(6)] = x; else S.einst[t.dataset.einst] = x;
-      t.value = x; save(); toast('Gespeichert.'); if(V.name !== 'einst') render(); } return; }
+      t.value = x; S.einstT = Date.now(); save(); toast('Gespeichert.'); if(V.name !== 'einst') render(); } return; }
   if(!t.dataset.file || !t.files.length) return;
   if(t.dataset.file === 'paket') await ladeDateien([...t.files]);
   else doImport(await t.files[0].text());
