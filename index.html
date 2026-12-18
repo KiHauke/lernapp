@@ -293,7 +293,7 @@ let storageOK = true;
 function load(){
   try{
     const raw = localStorage.getItem(KEY);
-    if(raw){ const o = JSON.parse(raw); S = Object.assign(DEF(), o); S.einst = Object.assign(EINST_DEF(), o.einst || {}); }
+    if(raw){ const o = JSON.parse(raw); S = Object.assign(DEF(), o); S.einst = Object.assign(EINST_DEF(), o.einst || {}); if(S.einst.schrift > 1.12) S.einst.schrift = 1.12; }
   }catch(e){ storageOK = false; }
 }
 function save(vomSync){
@@ -1329,7 +1329,7 @@ VIEWS.einst = () => {
   </div>`;
   h += `<h3>Darstellung</h3><div class="card" style="padding-top:2px;padding-bottom:2px">
     <div class="set" style="flex-wrap:wrap"><div class="lab">Design</div>${seg('theme', [['auto', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']])}</div>
-    <div class="set" style="flex-wrap:wrap"><div class="lab">Schriftgröße</div>${seg('schrift', [[1, 'Normal'], [1.12, 'Groß'], [1.25, 'Sehr groß']])}</div>
+    <div class="set" style="flex-wrap:wrap"><div class="lab">Schriftgröße</div>${seg('schrift', [[0.9, 'Klein'], [1, 'Normal'], [1.12, 'Groß']])}</div>
   </div>`;
   const ls = S.letzteSicherung ? new Date(S.letzteSicherung) : null;
   const PK = Object.values(S.pakete).sort((a, b) => (a.paket.fach || '').localeCompare(b.paket.fach || '', 'de') || a.paket.id.localeCompare(b.paket.id, 'de', {numeric:true}));
