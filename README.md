@@ -7,6 +7,7 @@ Die App ist eine einzige HTML-Seite ohne Build-Schritt und läuft als installier
 ## Funktionen
 
 - **Lernen:** Fächer, Kategorien, Lernen, Wiederholen, Prüfungssimulation, Fragensuche, Schwachstellen-Training, Prüfungstermin pro Fach mit Tagesempfehlung, Wiederholung nach Zeitplan (sichere Fragen werden nach 3, 7, 21 und 60 Tagen wieder fällig).
+- **Lern-Timer:** oben links auf der Startseite Dauer wählen und starten. Die Restzeit steht nur dort, nicht in den Übungen; am Ende kommt ein Hinweis in der App. Bei gesperrtem Handy oder geschlossener App erscheint er erst beim nächsten Öffnen.
 - **Statistik:** Fragen heute und Tagesziel, Serie, Verlauf über 7/14/30 Tage, Lernkalender, Stand pro Fach, Prüfungsverlauf.
 - **Einstellungen:** Tagesziel, Rundengröße, „sicher“ ab 2× oder 3×, automatisch weiter, Prüfungs-Standardwerte, Design, Schriftgröße, wöchentliche Sicherung (`lernapp-sicherung.json`), Geräte-Abgleich.
 - **Neues Paket mit Claude:** „+ Wissenspaket laden → Claude öffnen“ öffnet Claude mit dem fertigen Auftrag.

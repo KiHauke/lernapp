@@ -221,7 +221,8 @@ label.chk input{width:22px;height:22px;accent-color:var(--pri);box-shadow:none}
 /* Einstellungen */
 .set{display:flex;gap:12px;align-items:center;padding:11px 0;min-height:44px;border-bottom:.5px solid var(--line)}
 .set:last-child{border-bottom:0}
-.set .lab{flex:1}
+.set .lab{flex:1;min-width:0;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
+@media (max-width:360px){.seg button{padding:6px 9px}}
 .set .lab small{display:block;color:var(--mute);font-size:13px;margin-top:1px}
 .set input[type=number]{width:84px;text-align:right;background:var(--soft);box-shadow:none;font-variant-numeric:tabular-nums}
 .sw{position:relative;width:51px;height:31px;flex:0 0 51px;border-radius:16px;background:var(--soft);border:0;transition:background-color .25s ease}
@@ -260,12 +261,17 @@ mark{background:var(--warnbg);color:inherit;border-radius:3px;padding:0 1px}
 #modal{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center}
 #modal.on{display:flex}
 #scrim{position:absolute;inset:0;background:var(--scrim);opacity:0}
-.mbox{position:relative;zoom:var(--z,1);background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;overscroll-behavior:contain;border-radius:14px 14px 0 0;padding:6px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:var(--shSheet);transform:translateY(100%);will-change:transform}
+.mbox{position:relative;zoom:var(--z,1);background:var(--bg);width:100%;max-width:720px;max-height:calc(92vh / var(--z,1));overflow:auto;overscroll-behavior:contain;border-radius:14px 14px 0 0;padding:6px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:var(--shSheet);transform:translateY(100%);will-change:transform}
 .mbox .grab{position:sticky;top:0;display:flex;justify-content:center;padding:4px 0 12px;margin:0 -16px;cursor:grab;touch-action:none;z-index:1}
 .mbox .grab i{width:36px;height:5px;border-radius:3px;background:var(--neu)}
 @media (min-width:760px){#modal{align-items:center}.mbox{border-radius:16px}}
 #toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translate(-50%,12px) scale(.96);background:var(--mat);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);color:var(--ink);box-shadow:0 8px 30px rgba(0,0,0,.18),inset 0 0 0 .5px var(--matline);padding:11px 18px;border-radius:999px;font-size:15px;font-weight:500;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .45s var(--ease);max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
+/* Lern-Timer */
+.tmb{padding:8px 6px;font-variant-numeric:tabular-nums;white-space:nowrap;gap:5px}
+.tmb.an{font-weight:600}
+#tmMsg{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translate(-50%,-14px);width:min(92vw,460px);display:flex;gap:12px;align-items:center;background:var(--card);color:var(--ink);border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.22),inset 0 0 0 1px var(--line);z-index:25;opacity:0;visibility:hidden;transition:opacity .2s ease,transform .4s var(--ease),visibility 0s .2s}
+#tmMsg.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .2s ease,transform .4s var(--ease)}
 /* Barrierefreiheit */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-delay:0s !important}
@@ -287,6 +293,7 @@ mark{background:var(--warnbg);color:inherit;border-radius:3px;padding:0 1px}
 <div class="wrap" id="app"></div>
 <nav id="tabs"><div class="in"></div></nav>
 <div id="modal" role="dialog" aria-modal="true"><div id="scrim"></div><div class="mbox" id="mbox"></div></div>
+<div id="tmMsg" role="status"><div id="tmText" class="grow"></div><button class="btn sm" data-act="timerOk">OK</button></div>
 <div id="toast"></div>
 <script>
 'use strict';
@@ -328,10 +335,11 @@ const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 let toastT;
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), 2600); }
 function parseNum(s){
-  s = String(s ?? '').trim().replace(/[^\d,.\-+]/g, '');
+  s = String(s ?? '').trim().replace(/[\u2212\u2013]/g, '-').replace(/[^\d,.\-+]/g, '');
   if(!s) return null;
-  if(s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-  else if(/^[+-]?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  if(s.includes(',') && s.lastIndexOf('.') > s.lastIndexOf(',')) s = s.replace(/,/g, ''); // 1,250.50
+  else if(s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if(/^[+-]?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
   const v = Number(s);
   return (s !== '' && isFinite(v)) ? v : null;
 }
@@ -432,12 +440,37 @@ function go(name, p={}){ STACK.push(V); V = Object.assign({name}, p); wechsel('v
 function back(){ V = STACK.pop() || {name:'home'}; wechsel('v-in-l'); }
 function home(){ STACK.length = 0; V = {name:'home'}; wechsel('v-in-l'); }
 
+/* Zurück-Taste und Wischgeste: Der Browser-Verlauf spiegelt die Tiefe der App (Ansichten + offener Dialog). */
+const HIST = {d:0, warte:false, geplant:false, aus:false};
+try{ HIST.d = (history.state && history.state.lernapp) || 0; }catch(e){ HIST.aus = true; }
+const histSoll = () => STACK.length + (V.name !== 'home' && !STACK.length ? 1 : 0) + (SH.offen ? 1 : 0);
+function histPlanen(){ if(HIST.geplant || HIST.aus) return; HIST.geplant = true; setTimeout(() => { HIST.geplant = false; histAbgleich(); }, 0); }
+function histAbgleich(){
+  if(HIST.warte || HIST.aus) return;
+  try{
+    const soll = histSoll();
+    if(soll < HIST.d){ HIST.warte = true; history.go(soll - HIST.d); return; }
+    while(HIST.d < soll) history.pushState({lernapp:++HIST.d}, '');
+  }catch(e){ HIST.aus = true; }
+}
+addEventListener('popstate', e => {
+  HIST.d = (e.state && e.state.lernapp) || 0;
+  if(HIST.warte){ HIST.warte = false; histPlanen(); return; }
+  if(HIST.d < histSoll()){ // Nutzer ist zurückgegangen
+    if(SH.offen) closeModal();
+    else if(V.name === 'quiz' && Q) ACT[Q.done ? 'quitDone' : 'quit']();
+    else if(STACK.length) back();
+    else tab('home');
+  }
+  histPlanen();
+});
+
 const ICON_FLAG = '<svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>';
 function topbar(title, opts={}){
   const n = S.meld.length, large = !!opts.noBack;
   const right = opts.right ?? `<button class="ib" data-act="go" data-v="meld" aria-label="Gemeldete Fragen">${ICON_FLAG}${n ? `<span class="dot-badge">${n}</span>` : ''}</button>`;
   return `<div class="bar-top${large ? ' large' : ''}">
-    <div class="side">${large ? '' : `<button class="ib backb" data-act="${opts.backAct || 'back'}" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>${opts.backLabel ?? 'Zurück'}</button>`}</div>
+    <div class="side">${large ? (opts.left || '') : `<button class="ib backb" data-act="${opts.backAct || 'back'}" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>${opts.backLabel ?? 'Zurück'}</button>`}</div>
     <h1>${esc(title)}</h1>
     <div class="side r">${right}</div>
   </div>${large ? `<h1 class="lt">${esc(title)}</h1>` : ''}`;
@@ -447,19 +480,76 @@ addEventListener('scroll', () => document.body.classList.toggle('scrolled', scro
 
 /* ============ Views ============ */
 const VIEWS = {};
-function render(){ clearInterval(timerI); clearTimeout(autoT); (VIEWS[V.name] || VIEWS.home)(); renderTabs();
+function render(){ clearInterval(timerI); clearTimeout(autoT); (VIEWS[V.name] || VIEWS.home)(); renderTabs(); bedienbar(app); histPlanen();
   app.classList.remove('v-in-r', 'v-in-l', 'v-in-f'); if(ANIM){ void app.offsetWidth; app.classList.add(ANIM); }
   if(!ANIM && !NEU_OK) app.querySelectorAll('.pbar i,.kpi .pb i,.chart g rect,.chart g path').forEach(e => e.style.animation = 'none'); NEU_OK = false; }
 let NEU_OK = true; // Balken wachsen nur beim Betreten einer Ansicht
 const app = $('#app');
+function bedienbar(w){ // antippbare Flächen auch für Tastatur und Vorlesefunktion als Knopf
+  w.querySelectorAll('div[data-act]').forEach(e => { e.setAttribute('role', 'button'); e.tabIndex = 0; if(e.dataset.act === 'toggle') e.setAttribute('aria-expanded', OPEN.has(e.dataset.id)); });
+}
+
+/* ---------- Lern-Timer (nur auf diesem Gerät, eigener Speicher-Key) ---------- */
+// Gerechnet wird mit der Endzeit. So stimmt die Restzeit auch, wenn das Handy die App zwischendurch anhält.
+const TIMER_KEY = 'lernapp.timer';
+let TM = null, tmI = null;
+try{ TM = JSON.parse(localStorage.getItem(TIMER_KEY) || 'null'); if(TM && !(TM.ende > 0 && TM.min > 0)) TM = null; }catch(e){}
+const tmSave = () => { try{ TM ? localStorage.setItem(TIMER_KEY, JSON.stringify(TM)) : localStorage.removeItem(TIMER_KEY); }catch(e){} };
+const tmUhr = t => new Date(t).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
+const ICON_UHR = '<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5"/></svg>';
+function tmText(){
+  if(!TM) return 'Timer';
+  const s = Math.ceil((TM.ende - Date.now()) / 1000); if(s <= 0) return 'Zeit um';
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
+}
+const timerKnopf = () => `<button class="ib tmb${TM ? ' an' : ''}" data-act="timer" aria-label="Lern-Timer">${ICON_UHR}<span id="tmRest">${tmText()}</span></button>`;
+function tmTick(){
+  if(!TM){ clearInterval(tmI); tmI = null; return; }
+  const el = $('#tmRest'); if(el) el.textContent = tmText();
+  if(Date.now() >= TM.ende){ clearInterval(tmI); tmI = null; tmFertig(); }
+}
+function tmLauf(){ clearInterval(tmI); tmI = TM ? setInterval(tmTick, 1000) : null; tmTick(); }
+function tmFertig(){
+  const vor = Math.floor((Date.now() - TM.ende) / 60000);
+  $('#tmText').innerHTML = `<b>Deine Lernzeit ist um.</b><div class="small">${TM.min} Minuten${vor >= 1 ? `, zu Ende um ${tmUhr(TM.ende)} Uhr` : ' geschafft'}</div>`;
+  $('#tmMsg').classList.add('on');
+  if(!TM.gemeldet){ TM.gemeldet = true; tmSave(); haptik([200, 100, 200]); if(document.visibilityState === 'hidden') tmNachricht(); }
+}
+async function tmNachricht(){ // klappt nur, solange das Handy die App im Hintergrund weiterlaufen lässt
+  try{
+    if(!('Notification' in window) || Notification.permission !== 'granted') return;
+    const o = {body:`${TM.min} Minuten sind geschafft.`, icon:'icon-192.png', tag:'lern-timer', lang:'de'};
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if(reg) await reg.showNotification('Deine Lernzeit ist um', o); else new Notification('Deine Lernzeit ist um', o);
+  }catch(e){}
+}
+function timerStop(){ TM = null; tmSave(); clearInterval(tmI); tmI = null; $('#tmMsg').classList.remove('on'); }
+function timerStart(min){ $('#tmMsg').classList.remove('on'); TM = {min, ende:Date.now() + min * 60000}; tmSave(); tmLauf(); }
+function timerModal(){
+  if(TM && TM.ende > Date.now()){
+    modal(`<h2>Lern-Timer</h2><p class="mute">${TM.min} Minuten, läuft bis ${tmUhr(TM.ende)} Uhr.</p>
+      <div class="row end"><button class="btn ghost" data-act="timerAus" style="color:var(--rot)">Beenden</button><span class="grow"></span><button class="btn sec" data-act="timerPlus">+ 10 min</button><button class="btn" data-act="closeModal">OK</button></div>`);
+    return;
+  }
+  let letzte = 60; try{ letzte = +localStorage.getItem(TIMER_KEY + '.min') || 60; }catch(e){}
+  const frag = 'Notification' in window && Notification.permission === 'default';
+  modal(`<h2>Wie lange möchtest du lernen?</h2>
+    <div class="chips" style="margin:12px 0">${[15, 30, 45, 60, 90].map(n => `<button class="chip ${n === letzte ? 'sel' : ''}" data-act="timerWahl" data-v="${n}">${n} min</button>`).join('')}</div>
+    <div class="field"><label for="tmMin">Minuten</label><input id="tmMin" type="number" inputmode="numeric" min="1" max="600" value="${letzte}"></div>
+    <p class="mute small">Die Restzeit steht oben links auf der Startseite. Ist die Zeit um, siehst du einen Hinweis in der App. Bei gesperrtem Handy oder geschlossener App kommt er erst, wenn du die App wieder öffnest.</p>
+    ${frag ? `<button class="btn ghost sm" data-act="timerErlauben" style="margin:-6px 0 8px -10px">Benachrichtigungen erlauben</button>` : ''}
+    <button class="btn wide" data-act="timerLos">Lernen starten</button>`);
+}
 
 VIEWS.home = () => {
   const F = Object.values(IDX.faecher).sort((a,b)=>a.name.localeCompare(b.name,'de'));
-  let h = topbar('Lern-App', {noBack:true});
+  let h = topbar('Lern-App', {noBack:true, left:timerKnopf()});
   if(!storageOK) h += `<div class="msg warn">Lokaler Speicher ist hier nicht verfügbar. Fortschritt geht beim Schließen verloren – exportiere ihn unter Einstellungen → Daten &amp; Sicherung.</div>`;
   if(!F.length){
     h += `<div class="empty"><div style="font-size:42px">📚</div><p>Noch kein Wissenspaket geladen.</p><button class="btn" data-act="go" data-v="laden">Wissenspaket laden</button></div>`;
   } else {
+    h += pruefBanner();
     h += sicherungBanner();
     h += heuteCard();
     h += `<button class="suchfeld" data-act="go" data-v="suche"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Fragen suchen</button>`;
@@ -671,6 +761,14 @@ function grade(q, a){
     case 'reihenfolge': { const k = korrektOrder(q); return a.o.every((x, i) => x === k[i]); }
   }
 }
+function loesungAntwort(q){ // Musterlösung im Format der Eingabe
+  switch(q.typ){
+    case 'zahl': return {v:fmt(q.loesung.wert)};
+    case 'zuordnung_tabelle': return {m:Object.fromEntries(q.tabelle.eintraege.map((e, i) => [i, colOf(e)]))};
+    case 'reihenfolge': return {o:korrektOrder(q).slice()};
+    default: return {sel:q.richtig.slice()};
+  }
+}
 function startQuiz(mode, ids, title, extra={}){
   if(!ids.length){ toast('Keine passenden Fragen.'); return; }
   Q = Object.assign({mode, title, fach:V.k, i:0, items:ids.map(newItem), start:Date.now()}, extra);
@@ -706,7 +804,7 @@ function cardHtml(it, interactive){
     }).join('');
   } else if(q.typ === 'zahl'){
     const L = q.loesung, okc = rev ? (it.ok ? 'ok' : 'bad') : '';
-    b = `<div class="zahl"><input id="zahlIn" class="${okc}" inputmode="decimal" autocomplete="off" placeholder="z. B. 1.250,50" value="${esc(a.v)}" data-inp="zahl" ${dis}>${L.einheit ? `<span class="unit">${esc(L.einheit)}</span>` : ''}</div>`;
+    b = `<div class="zahl"><input id="zahlIn" class="${okc}" inputmode="decimal" autocomplete="off" placeholder="z. B. 1.250,50" value="${esc(a.v)}" data-inp="zahl" aria-label="Ergebnis" ${dis}>${dis ? '' : `<button class="mv" data-act="vorz" aria-label="Vorzeichen wechseln">±</button>`}${L.einheit ? `<span class="unit">${esc(L.einheit)}</span>` : ''}</div>`;
     if(rev) b += `<div class="mute small" style="margin-top:6px">Lösung: <b>${fmt(L.wert)}${L.einheit ? ' ' + esc(L.einheit) : ''}</b>${L.toleranz ? ` (Toleranz ± ${fmt(L.toleranz)})` : ''}</div>`;
   } else if(q.typ === 'zuordnung_tabelle'){
     const T = q.tabelle, cols = T.spalten.map((c, i) => [i, c]);
@@ -764,7 +862,7 @@ VIEWS.quiz = () => {
   const total = Q.items.length;
   const label = {lernen:'Lernen', wdh:'Wiederholen', pruefung:'Prüfung'}[Q.mode];
   const gem = S.meld.some(m => m.id === it.id);
-  let h = topbar(Q.title, {backAct:'quit', right: P ? `<span class="timer" id="timer"></span><button class="btn sm" data-act="abgeben" style="margin-left:6px">Abgeben</button>` : ''});
+  let h = topbar(P ? '' : Q.title, {backAct:'quit', right: P ? `<span class="timer" id="timer"></span><button class="btn sm" data-act="abgeben" style="margin-left:6px">Abgeben</button>` : ''});
   h += `<div class="qhead"><span>${label}</span><span class="grow"></span><span>${Q.i + 1} / ${total}</span></div><div class="qprog"><i style="width:${(Q.i)/total*100}%"></i></div>`;
   h += cardHtml(it, true);
   let main;
@@ -774,7 +872,7 @@ VIEWS.quiz = () => {
   h += `<div class="qfoot">${P ? `<button class="btn sec" data-act="pprev" ${Q.i ? '' : 'disabled'}>Zurück</button>` : ''}${main}</div>`;
   h += `<div class="row" style="margin-top:6px"><button class="btn ghost sm" data-act="melden" data-id="${esc(it.id)}">${gem ? '⚑ Gemeldet (bearbeiten)' : '⚑ Frage melden'}</button></div>`;
   app.innerHTML = h;
-  if(P){ tick(); timerI = setInterval(tick, 1000); }
+  if(P){ pruefMerken(); timerI = setInterval(tick, 1000); tick(); }
   if(!P && it.rev && it.ok && S.einst.autoWeiter && !it.autoDone){ it.autoDone = true; autoT = setTimeout(() => { if(V.name === 'quiz' && Q && Q.items[Q.i] === it) ACT.next(); }, 1300); }
 };
 let autoT = null;
@@ -785,11 +883,13 @@ function tick(){
   const rest = Math.max(0, Math.ceil((Q.start + Q.limit - Date.now())/1000));
   el.textContent = `${Math.floor(rest/60)}:${String(rest%60).padStart(2,'0')}`;
   el.classList.toggle('low', rest < 60);
-  if(rest <= 0){ toast('Zeit abgelaufen – Prüfung abgegeben.'); finishPruefung(); }
+  if(rest <= 0){ if(askRes) closeModal(); toast('Zeit abgelaufen – Prüfung abgegeben.'); finishPruefung(); }
 }
 function finishPruefung(){
   clearInterval(timerI);
-  Q.ende = Date.now();
+  if(!Q || Q.done || Q.mode !== 'pruefung') return; // nur einmal werten
+  Q.ende = Q.limit ? Math.min(Date.now(), Q.start + Q.limit) : Date.now();
+  pruefWeg();
   const beantw = Q.items.filter(it => complete(IDX.fragen[it.id], it.a)).length;
   const proFrage = Math.min(180, (Q.ende - Q.start) / 1000 / Math.max(1, beantw));
   for(const it of Q.items){
@@ -832,6 +932,31 @@ VIEWS.ergebnis = () => {
   h += `<h3>Fragen</h3><div class="card reslist">${items.map((it, n) => `<div class="it" data-act="review" data-n="${Q.items.indexOf(it)}"><span class="${it.ok ? 'ok-c' : 'bad-c'}">${it.ok ? '✓' : '✗'}</span><span class="t">${esc(IDX.fragen[it.id].frage)}</span><span class="mute">›</span></div>`).join('')}</div>`;
   app.innerHTML = h;
 };
+
+/* ---------- Laufende Prüfung merken (übersteht Neuladen und Schließen) ---------- */
+const PRUEF_KEY = 'lernapp.pruefung';
+const pruefWeg = () => { try{ localStorage.removeItem(PRUEF_KEY); }catch(e){} };
+function pruefMerken(){
+  if(!Q || Q.mode !== 'pruefung' || Q.done) return;
+  try{ localStorage.setItem(PRUEF_KEY, JSON.stringify({title:Q.title, fach:Q.fach, i:Q.i, start:Q.start, limit:Q.limit, grenze:Q.grenze, items:Q.items.map(({id, perm, a}) => ({id, perm, a}))})); }catch(e){}
+}
+function pruefOffen(){
+  try{
+    const o = JSON.parse(localStorage.getItem(PRUEF_KEY) || 'null');
+    if(!o || !Array.isArray(o.items)) return null;
+    o.items = o.items.filter(x => IDX.fragen[x.id]).map(x => { // Paket inzwischen geändert? Dann Frage neu stellen.
+      const q = IDX.fragen[x.id], neu = newItem(x.id), n = q.typ === 'zuordnung_tabelle' ? q.tabelle.eintraege.length : (q.optionen || []).length;
+      const passt = x.a && Object.keys(neu.a).every(k => k in x.a) && (!neu.perm || (x.perm && x.perm.length === n)) && (!neu.a.o || x.a.o.length === n);
+      return passt ? Object.assign(neu, {perm:x.perm, a:x.a}) : neu; });
+    return o.items.length && IDX.faecher[o.fach] ? o : null;
+  }catch(e){ return null; }
+}
+function pruefBanner(){
+  const o = pruefOffen(); if(!o) return '';
+  const rest = o.limit ? Math.ceil((o.start + o.limit - Date.now()) / 60000) : null;
+  return `<div class="msg warn"><b>${esc(o.title)}</b> läuft noch.<div class="mute small">${rest === null ? 'Ohne Zeitlimit' : rest > 0 ? `Noch ${rest} min, die Zeit läuft weiter` : 'Die Zeit ist abgelaufen'} · ${o.items.length} Fragen</div>
+    <div class="row end" style="margin-top:8px"><button class="btn ghost sm" data-act="pruefVerwerfen">Verwerfen</button><button class="btn sm" data-act="pruefWeiter">${rest === null || rest > 0 ? 'Fortsetzen' : 'Auswerten'}</button></div></div>`;
+}
 
 /* ---------- Prüfung einrichten ---------- */
 function pruefSetup(){
@@ -910,7 +1035,7 @@ VIEWS.daten = () => {
 };
 function exportObj(voll){
   const mit = voll === true || ($('#mitPaketen') && $('#mitPaketen').checked);
-  const o = {typ: mit ? 'lernapp-backup' : 'lernapp-fortschritt', version:1, exportiert:new Date().toISOString(), fortschritt:S.fp, meldungen:S.meld, statistik:{log:S.log, andere:S.logAndere, pruefungen:S.pruefLog}, einstellungen:S.einst, termine:S.termine};
+  const o = {typ: mit ? 'lernapp-backup' : 'lernapp-fortschritt', version:1, exportiert:new Date().toISOString(), fortschritt:S.fp, meldungen:S.meld, statistik:{log:S.log, andere:S.logAndere, pruefungen:S.pruefLog}, einstellungen:S.einst, pruefung:S.pruef, termine:S.termine};
   if(mit) o.pakete = Object.values(S.pakete);
   return o;
 }
@@ -927,6 +1052,7 @@ function importFortschritt(o, replace){
   S.pruefLog.sort((a, b) => a.t - b.t);
   for(const [k, v] of Object.entries(o.termine || {})) if(!S.termine[k] || replace){ S.termine[k] = v; S.termineT[k] = Date.now(); }
   if(o.einstellungen && replace){ S.einst = Object.assign(EINST_DEF(), o.einstellungen); S.einstT = Date.now(); applyEinst(); }
+  if(o.pruefung && replace){ S.pruef = Object.assign(DEF().pruef, o.pruefung); S.einstT = Date.now(); }
   let nF = 0;
   for(const [id, p] of Object.entries(o.fortschritt)){ const cur = S.fp[id]; if(!cur || (p.t || 0) > (cur.t || 0)){ S.fp[id] = p; nF++; } }
   for(const m of (o.meldungen || [])){ if(!S.meld.some(x => x.id === m.id)) S.meld.push(m); }
@@ -954,7 +1080,9 @@ function terminInfo(F){
   const fertigBis = new Date(keyToDate(iso).getTime() - (endspurt ? 0 : puffer) * TAG);
   // Live-Anpassung: Wer zuletzt oft falsch lag, braucht mehr Fragen für dieselbe Zahl richtiger Antworten.
   const L = leistung(F.kuerzel), quote = L.n >= 10 ? Math.max(0.3, L.r / L.n) : 0.8;
-  return {iso, d, need, puffer, endspurt, fertigBis, quote, L, proTag: Math.ceil(need / quote / lernTage)};
+  // Kurz vor dem Ziel nicht alles auf wenige Tage pressen: höchstens „deckel“ pro Tag, aber immer genug bis zur Prüfung.
+  const plan = Math.ceil(need / quote / lernTage), deckel = Math.max(60, 3 * (S.einst.tagesziel || 0), Math.ceil(need / quote / Math.max(1, d)));
+  return {iso, d, need, puffer, endspurt, fertigBis, quote, L, knapp: plan > deckel, proTag: Math.min(plan, deckel)};
 }
 function leistung(fk, tage = 7){ // letzte 7 Tage dieses Fachs
   let n = 0, r = 0, aktiv = 0, zuletzt = null;
@@ -979,6 +1107,7 @@ function zielHeute(){
   return T.length ? Math.max(manuell, T.reduce((a, t) => a + t.proTag, 0)) : manuell;
 }
 const terminText = t => t.d === 0 ? 'Prüfung heute' : t.d === 1 ? 'Prüfung morgen' : `Prüfung in ${t.d} Tagen`;
+const zeitText = n => n % 7 ? n + (n === 1 ? ' Tag' : ' Tage') : n / 7 + (n === 7 ? ' Woche' : ' Wochen');
 function terminCard(F){
   const t = terminInfo(F), iso = S.termine[F.kuerzel] || '';
   const kurz = t ? (t.d === 0 ? 'Heute' : t.d === 1 ? 'Morgen' : `In ${t.d} Tagen`) : '';
@@ -990,7 +1119,8 @@ function terminCard(F){
     ${iso ? `<button class="x" data-act="terminDel" data-k="${esc(F.kuerzel)}" aria-label="Termin entfernen">✕</button>` : ''}</div>
     ${t && t.need ? `<div class="tempf">${t.endspurt
       ? `Endspurt: Bis zur Prüfung noch ${t.need} richtige Antworten offen. Dafür brauchst du <b>${t.proTag} Fragen pro Tag</b>.`
-      : `${t.puffer ? `Damit du gut vorbereitet bist und ${t.puffer % 7 ? t.puffer + ' Tage' : (t.puffer / 7) + (t.puffer === 7 ? ' Woche' : ' Wochen')} vor der Prüfung alles sicher kannst (bis ${t.fertigBis.getDate()}.${t.fertigBis.getMonth()+1}.), brauchst du <b>${t.proTag} Fragen pro Tag</b>. Danach bleibt die Zeit zum Wiederholen.` : `Damit du bis zur Prüfung alles sicher kannst, brauchst du <b>${t.proTag} Fragen pro Tag</b>.`}`}${t.quote < 0.8 && t.L.n >= 10 ? ` Eingerechnet ist deine Trefferquote der letzten 7 Tage (${Math.round(t.quote * 100)} %).` : ''}</div>` : ''}
+      : t.knapp ? `${zeitText(t.puffer)} vor der Prüfung alles sicher zu können, wird knapp. Mit <b>${t.proTag} Fragen pro Tag</b> schaffst du es bis zur Prüfung.`
+      : `${t.puffer ? `Damit du gut vorbereitet bist und ${zeitText(t.puffer)} vor der Prüfung alles sicher kannst (bis ${t.fertigBis.getDate()}.${t.fertigBis.getMonth()+1}.), brauchst du <b>${t.proTag} Fragen pro Tag</b>. Danach bleibt die Zeit zum Wiederholen.` : `Damit du bis zur Prüfung alles sicher kannst, brauchst du <b>${t.proTag} Fragen pro Tag</b>.`}`}${t.quote < 0.8 && t.L.n >= 10 ? ` Eingerechnet ist deine Trefferquote der letzten 7 Tage (${Math.round(t.quote * 100)} %).` : ''}</div>` : ''}
     ${(c => c ? `<div class="msg ${c.art === 'warn' ? 'warn' : c.art === 'ok' ? 'ok' : ''}" style="margin-top:-2px;font-size:14px">${c.art === 'warn' ? '⚠︎ ' : c.art === 'ok' ? '✓ ' : ''}${c.text}</div>` : '')(coach(t))}`;
 }
 
@@ -1024,7 +1154,11 @@ function suchTreffer(){
     return w.every(x => hay.includes(x));
   });
 }
-function hl(t){ let h = esc(t); for(const x of SUCH.q.trim().split(/\s+/).filter(x => x.length > 1)){ h = h.replace(new RegExp('(' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'), '<mark>$1</mark>'); } return h; }
+function hl(t){ // alle Wörter in einem Durchgang, damit nie in den eigenen <mark>-Tags gesucht wird
+  const w = SUCH.q.trim().split(/\s+/).filter(x => x.length > 1).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if(!w.length) return esc(t);
+  return String(t ?? '').split(new RegExp('(' + w.join('|') + ')', 'gi')).map((x, i) => i % 2 ? `<mark>${esc(x)}</mark>` : esc(x)).join('');
+}
 VIEWS.suche = () => {
   const F = Object.values(IDX.faecher);
   let h = topbar('Fragen suchen');
@@ -1351,12 +1485,14 @@ VIEWS.statistik = () => {
 };
 
 /* ---------- Einstellungen ---------- */
+const SW_NAME = {zielAuto:'Tagesziel an Prüfungstermine anpassen', autoWeiter:'Automatisch weiter', zeitplan:'Wiederholung nach Zeitplan'};
+const NUM_NAME = {tagesziel:'Tagesziel', 'pruef.anzahl':'Anzahl Fragen', 'pruef.minuten':'Zeit in Minuten', 'pruef.grenze':'Bestanden ab Prozent'};
 const pufferText = n => n ? n + (n === 1 ? ' Tag' : ' Tage') + ' vorher' : 'zur Prüfung';
 VIEWS.einst = () => {
   const E = S.einst, P = S.pruef;
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${E[k] === v ? 'on' : ''}" data-act="set" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
-  const sw = k => `<button class="sw ${E[k] ? 'on' : ''}" data-act="toggleSet" data-k="${k}" role="switch" aria-checked="${!!E[k]}"></button>`;
-  const num = (k, v, min, max) => `<input type="number" inputmode="numeric" data-einst="${k}" min="${min}" max="${max}" value="${v}">`;
+  const sw = k => `<button class="sw ${E[k] ? 'on' : ''}" data-act="toggleSet" data-k="${k}" role="switch" aria-checked="${!!E[k]}" aria-label="${SW_NAME[k]}"></button>`;
+  const num = (k, v, min, max) => `<input type="number" inputmode="numeric" aria-label="${NUM_NAME[k]}" data-einst="${k}" min="${min}" max="${max}" value="${v}">`;
   const nM = S.meld.length;
   let h = topbar('Einstellungen', {noBack:true, right:''});
   h += `<h3>Lernen</h3><div class="card" style="padding-top:2px;padding-bottom:2px">
@@ -1434,14 +1570,14 @@ function shAnimiere(nach, v, damping, fertig){
 function modal(h){
   const m = $('#modal'), box = $('#mbox');
   box.innerHTML = `<div class="grab" aria-hidden="true"><i></i></div>` + h; box.scrollTop = 0;
-  const neu = !SH.offen; SH.offen = true; m.classList.add('on');
+  const neu = !SH.offen; SH.offen = true; m.classList.add('on'); bedienbar(box); histPlanen();
   SH.h = box.offsetHeight || innerHeight;
   if(neu && !(SH.f && SH.f.aktiv)) shSetze(SH.h);       // von unten einfahren
   shAnimiere(0, SH.f && SH.f.aktiv ? SH.f.v : 0, 1);       // aus der aktuellen Position, ohne Nachschwingen
 }
 function closeModal(v){
   if(askRes){ askRes(false); askRes = null; }
-  if(!SH.offen) return; SH.offen = false;
+  if(!SH.offen) return; SH.offen = false; histPlanen();
   SH.h = $('#mbox').offsetHeight || innerHeight;
   shAnimiere(SH.h + 20, typeof v === 'number' ? v : 0, 1, () => { if(!SH.offen){ $('#modal').classList.remove('on'); $('#mbox').innerHTML = ''; } });
 }
@@ -1479,9 +1615,9 @@ function closeModal(v){
 /* Haptik (nur wo der Browser sie kann, z. B. Android) */
 const haptik = muster => { try{ navigator.vibrate && navigator.vibrate(muster); }catch(e){} };
 
-function ask(msg, yes='OK', danger=false){
+function ask(msg, yes='OK', danger=false, no='Abbrechen'){
   return new Promise(res => {
-    modal(`<p style="margin-top:4px">${esc(msg)}</p><div class="row end"><button class="btn ghost" data-act="closeModal">Abbrechen</button><button class="btn ${danger ? 'danger' : ''}" data-act="askYes">${esc(yes)}</button></div>`);
+    modal(`<p style="margin-top:4px">${esc(msg)}</p><div class="row end"><button class="btn ghost" data-act="closeModal">${esc(no)}</button><button class="btn ${danger ? 'danger' : ''}" data-act="askYes">${esc(yes)}</button></div>`);
     askRes = res;
   });
 }
@@ -1498,6 +1634,14 @@ const ACT = {
   lernen: d => { const ids = scopeIds(d).map((id, n) => [id, n]).sort((a, b) => RANK[st(a[0])] - RANK[st(b[0])] || a[1] - b[1]).map(x => x[0]); startQuiz('lernen', runde(ids), scopeTitle(d)); },
   wdh: d => { const ids = unsicher(scopeIds(d)); const g = ['rot','faellig','gelb','neu'].flatMap(k => shuffle(ids.filter(i => st(i) === k))); startQuiz('wdh', runde(g), 'Wiederholen · ' + scopeTitle(d)); },
   tab: d => tab(d.v),
+  timer: () => { if(TM && TM.ende <= Date.now()) timerStop(); timerModal(); },
+  timerWahl: d => { $('#tmMin').value = d.v; document.querySelectorAll('#mbox [data-act=timerWahl]').forEach(b => b.classList.toggle('sel', b.dataset.v === d.v)); },
+  timerErlauben: async (d, t) => { let r = ''; try{ r = await Notification.requestPermission(); }catch(e){} toast(r === 'granted' ? 'Benachrichtigungen sind erlaubt.' : 'Nicht erlaubt. Der Hinweis in der App kommt trotzdem.'); if(t) t.remove(); },
+  timerLos: () => { const n = Math.round(parseFloat($('#tmMin').value)); if(!(n >= 1 && n <= 600)){ toast('Bitte 1 bis 600 Minuten eingeben.'); return; }
+    try{ localStorage.setItem(TIMER_KEY + '.min', n); }catch(e){} timerStart(n); closeModal(); render(); toast(`Timer läuft bis ${tmUhr(TM.ende)} Uhr. Viel Erfolg!`); },
+  timerPlus: () => { if(!TM) return; TM.min += 10; TM.ende += 600000; tmSave(); tmLauf(); timerModal(); },
+  timerAus: () => { timerStop(); closeModal(); render(); },
+  timerOk: () => { timerStop(); if(V.name === 'home') render(); },
   sySpeichern: () => { SY.repo = $('#syRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, ''); SY.token = $('#syToken').value.trim(); SY.fehler = ''; SY.last = 0; sySave();
     if(!/^[\w.-]+\/[\w.-]+$/.test(SY.repo) || !SY.token){ toast('Bitte Repository (benutzer/name) und Token eintragen.'); return; } abgleichen(true); render(); },
   syJetzt: () => abgleichen(true),
@@ -1509,7 +1653,7 @@ const ACT = {
   terminDel: d => { delete S.termine[d.k]; S.termineT[d.k] = Date.now(); save(); render(); },
   suchF: d => { SUCH.f = d.v; render(); },
   suchFach: d => { SUCH.fach = d.v; render(); },
-  suchZeig: d => { const it = newItem(d.id); it.rev = true; it.ok = true;
+  suchZeig: d => { const it = newItem(d.id); it.a = loesungAntwort(IDX.fragen[d.id]); it.rev = true; it.ok = true;
     modal(cardHtml(it, false).replace(/<div class="fbh">[^<]*<\/div>/, '') + `<div class="row end"><button class="btn ghost sm" data-act="melden" data-id="${esc(d.id)}">⚑ Melden</button><button class="btn sec" data-act="closeModal">Schließen</button><button class="btn" data-act="suchEine" data-id="${esc(d.id)}">Üben</button></div>`); },
   suchEine: d => { closeModal(); V.k = IDX.meta[d.id].fach; startQuiz('lernen', [d.id], 'Suche'); },
   suchUeben: () => { const T = suchTreffer().slice(0, 50); if(!T.length) return; V.k = IDX.meta[T[0]].fach; startQuiz('lernen', T, 'Suche: ' + (SUCH.q || 'Auswahl')); },
@@ -1521,11 +1665,15 @@ const ACT = {
   toggleSet: d => { S.einst[d.k] = !S.einst[d.k]; S.einstT = Date.now(); save(); render(); },
   resetLog: async () => { if(await ask('Statistik (Lerntage und Prüfungsverlauf) löschen? Dein Lernstand pro Frage bleibt erhalten.', 'Löschen', true)){ S.log = {}; S.logAndere = {}; S.pruefLog = []; S.logReset = Date.now(); save(); toast('Statistik gelöscht.'); render(); } },
   pruefSetup, pruefStart, closeModal,
+  pruefWeiter: () => { const o = pruefOffen(); if(!o){ pruefWeg(); render(); return; }
+    STACK.push(V); V = {name:'fach', k:o.fach}; Q = Object.assign({mode:'pruefung'}, o, {i:Math.min(o.i || 0, o.items.length - 1)}); go('quiz'); },
+  pruefVerwerfen: async () => { if(await ask('Laufende Prüfung verwerfen? Deine Antworten werden nicht gewertet.', 'Verwerfen', true, 'Behalten')){ pruefWeg(); render(); } },
   askYes: () => { const r = askRes; askRes = null; closeModal(); r && r(true); },
   opt: d => { const it = Q.items[Q.i], q = IDX.fragen[it.id], i = +d.i;
     if(q.typ === 'mc') it.a.sel = [i]; else it.a.sel = it.a.sel.includes(i) ? it.a.sel.filter(x => x !== i) : [...it.a.sel, i];
     render(); },
   zuo: d => { const it = Q.items[Q.i], e = +d.e, c = +d.c; if(it.a.m[e] === c) delete it.a.m[e]; else it.a.m[e] = c; render(); },
+  vorz: () => { const e = $('#zahlIn'), v = e.value.trim(); e.value = /^[-\u2212]/.test(v) ? v.slice(1).trim() : '-' + v; e.dispatchEvent(new Event('input', {bubbles:true})); e.focus(); },
   mv: d => { const o = Q.items[Q.i].a.o, p = +d.p, t = p + (+d.d); [o[p], o[t]] = [o[t], o[p]]; render(); },
   check: () => { const it = Q.items[Q.i], q = IDX.fragen[it.id]; if(!complete(q, it.a)) return;
     it.ok = grade(q, it.a); it.rev = true; record(it.id, it.ok, antwortSek(it)); save(); haptik(it.ok ? 10 : [18, 60, 18]);
@@ -1536,9 +1684,11 @@ const ACT = {
   pprev: () => { Q.i--; render(); window.scrollTo(0,0); },
   abgeben: async () => { const offen = Q.items.filter(it => !complete(IDX.fragen[it.id], it.a)).length;
     if(await ask(offen ? `Noch ${offen} Frage(n) unbeantwortet. Trotzdem abgeben?` : 'Prüfung abgeben?', 'Abgeben')) finishPruefung(); },
-  quit: async () => { const P = Q.mode === 'pruefung';
-    if(Q.items.some(i => i.rev) || P){ if(!await ask(P ? 'Prüfung abbrechen? Deine Antworten werden verworfen.' : 'Runde beenden? Deine Antworten sind schon gespeichert.', P ? 'Abbrechen' : 'Beenden', P)) return; }
-    if(P){ Q = null; back(); } else if(Q.items.some(i => i.rev)) finishLernen(); else { Q = null; back(); } },
+  quit: async () => { const P = Q.mode === 'pruefung', q0 = Q;
+    if(Q.items.some(i => i.rev) || P){
+      const ja = P ? await ask('Prüfung abbrechen? Deine Antworten werden verworfen.', 'Verwerfen', true, 'Weitermachen') : await ask('Runde beenden? Deine Antworten sind schon gespeichert.', 'Beenden');
+      if(!ja || Q !== q0 || Q.done) return; }
+    if(P){ pruefWeg(); Q = null; back(); } else if(Q.items.some(i => i.rev)) finishLernen(); else { Q = null; back(); } },
   quitDone: () => { Q = null; back(); },
   falscheNochmal: () => { const letzte = new Map(); for(const i of Q.items) if(i.rev) letzte.set(i.id, i); const ids = [...letzte.values()].filter(i => !i.ok).map(i => i.id); const t = Q.title; Q = null; V = STACK.pop() || V; startQuiz('wdh', shuffle(ids), t.startsWith('Wiederholen') ? t : 'Wiederholen · ' + t); },
   review: d => { const it = Q.items[+d.n]; modal(cardHtml(it, false) + `<div class="row end"><button class="btn ghost sm" data-act="melden" data-id="${esc(it.id)}">⚑ Melden</button><button class="btn" data-act="closeModal">Schließen</button></div>`); },
@@ -1576,7 +1726,7 @@ const ACT = {
       for(const m of alt.meld) N.meldWeg[m.id] = now;
       for(const k of Object.keys(alt.termine)) N.termineT[k] = now;
       N.fpReset = N.logReset = N.einstT = now;
-      S = N; save(); applyEinst(); rebuild(); home(); } },
+      S = N; pruefWeg(); timerStop(); save(); applyEinst(); rebuild(); home(); } },
 };
 document.addEventListener('click', e => {
   if(e.target.matches('.dchip input') && e.target.showPicker){ try{ e.target.showPicker(); }catch(_){} }
@@ -1590,7 +1740,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   if(e.target.dataset.einst === 'puffer'){ const o = $('#pufferVal'); if(o) o.textContent = pufferText(+e.target.value); return; }
   if(e.target.id === 'suchIn'){ SUCH.q = e.target.value; suchListe(); return; }
-  if(e.target.dataset.inp === 'zahl' && Q){ const it = Q.items[Q.i]; it.a.v = e.target.value; const b = $('#mainBtn'); if(b && b.dataset.act === 'check') b.disabled = !complete(IDX.fragen[it.id], it.a); }
+  if(e.target.dataset.inp === 'zahl' && Q){ const it = Q.items[Q.i]; it.a.v = e.target.value; pruefMerken(); const b = $('#mainBtn'); if(b && b.dataset.act === 'check') b.disabled = !complete(IDX.fragen[it.id], it.a); }
 });
 document.addEventListener('change', async e => {
   const t = e.target;
@@ -1605,6 +1755,7 @@ document.addEventListener('change', async e => {
   t.value = '';
 });
 document.addEventListener('keydown', e => {
+  if((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('div[data-act]')){ e.preventDefault(); e.target.click(); return; }
   if(SH.offen){ if(e.key === 'Escape') closeModal(); return; }
   if(V.name !== 'quiz' || !Q || Q.done || e.target.tagName === 'TEXTAREA') return;
   if(e.key === 'Enter'){ const b = $('#mainBtn') || document.querySelector('[data-act=pnext]'); if(b && !b.disabled){ e.preventDefault(); b.click(); } }
@@ -1612,8 +1763,9 @@ document.addEventListener('keydown', e => {
 $('#modal').addEventListener('click', e => { if(e.target.id === 'scrim') closeModal(); });
 
 /* ============ Start ============ */
-load(); applyEinst(); rebuild(); render();
+load(); applyEinst(); rebuild(); render(); tmLauf();
 abgleichen();
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') tmLauf(); });
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && syAktiv() && Date.now() - SY.last > 60000 && !(V.name === 'quiz' && Q && !Q.done)) abgleichen(); else if(document.visibilityState === 'hidden' && syT){ clearTimeout(syT); abgleichen(); } });
 addEventListener('online', () => abgleichen());
 try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyEinst); }catch(e){}
