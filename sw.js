@@ -1,7 +1,7 @@
 // Lern-App Service Worker v2
 // - Speichert nur echte App-Dateien (keine Fehler- oder Sperrseiten des Hosters).
 // - Seitenaufrufe: erst Netz, aber nur wenn wirklich die App zurückkommt; sonst gespeicherte App.
-const C = 'lernapp-v4';
+const C = 'lernapp-v5';
 const F = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const MARKER = 'lernapp.v1'; // steht nur in der echten index.html
 
@@ -56,4 +56,10 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(req.mode === 'navigate' ? seite(req) : datei(req));
+});
+
+// Tipp auf die Timer-Benachrichtigung öffnet die App.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(l => l.length ? l[0].focus() : self.clients.openWindow('./')));
 });
